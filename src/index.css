@@ -1,0 +1,83 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ─── Base Styles ──────────────────────────────────────────────────────────── */
+@layer base {
+  :root {
+    --color-primary: #2563eb;
+    --color-success: #16a34a;
+    --color-warning: #ea580c;
+    --color-danger:  #dc2626;
+  }
+
+  * {
+    -webkit-tap-highlight-color: transparent; /* Remove tap flash on Android */
+    -webkit-font-smoothing: antialiased;
+    box-sizing: border-box;
+    user-select: none; /* Disable text selection for native app feel */
+  }
+
+  input, textarea, [contenteditable="true"] {
+    user-select: text; /* Allow editing selections in form inputs */
+  }
+
+  html {
+    font-family: 'Inter', system-ui, sans-serif;
+    /* Prevent font scaling in landscape on iOS */
+    -webkit-text-size-adjust: 100%;
+    /* Safe area for notch/home bar on Android */
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  body {
+    @apply bg-slate-50 text-slate-900;
+    @apply dark:bg-slate-900 dark:text-slate-100;
+    /* Prevent overscroll bounce on mobile */
+    overscroll-behavior: none;
+    overflow-x: hidden;
+  }
+
+  /* Smooth scrolling */
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* ─── Component Layer ──────────────────────────────────────────────────────── */
+@layer components {
+  /* Prevents the bottom nav from covering content */
+  .page-content {
+    @apply pb-nav pt-4 px-4 min-h-screen;
+  }
+
+  /* Card base style */
+  .card {
+    @apply bg-white rounded-2xl shadow-card;
+    @apply dark:bg-slate-800 dark:shadow-none dark:border dark:border-slate-700;
+  }
+
+  /* Smooth press feedback for touch targets */
+  .pressable {
+    @apply transition-transform duration-100 active:scale-95;
+  }
+}
+
+/* ─── Utility Layer ────────────────────────────────────────────────────────── */
+@layer utilities {
+  /* Hide scrollbar but keep functionality */
+  .scrollbar-hidden {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hidden::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Safe padding for Capacitor bottom bar */
+  .pb-safe {
+    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+  }
+}
