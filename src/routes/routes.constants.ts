@@ -13,11 +13,13 @@ export const ROUTES = {
   CUSTOMERS:  '/customers',
   TEMPLATES:  '/templates',
   SETTINGS:   '/settings',
+  NOTIFICATIONS: '/notifications',
 
   // ── Customer sub-routes ────────────────────────────────────────────────
   CUSTOMER_ADD:    '/customers/add',
   CUSTOMER_DETAIL: '/customers/:id',
   CUSTOMER_EDIT:   '/customers/:id/edit',
+  CUSTOMER_TABLE: '/customers/table',
 
   // ── Template sub-routes ────────────────────────────────────────────────
   TEMPLATE_ADD:    '/templates/add',

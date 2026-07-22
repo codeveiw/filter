@@ -8,8 +8,8 @@ export const APP_VERSION = '1.0.0' as const;
  */
 export const STORAGE_KEYS = {
   CUSTOMERS: 'filterpro_customers',
-  TEMPLATES: 'filterpro_templates',
   MAINTENANCE_RECORDS: 'filterpro_maintenance_records',
+  TEMPLATES: 'filterpro_templates',
   SETTINGS: 'filterpro_settings',
   THEME: 'filterpro_theme',
 } as const;

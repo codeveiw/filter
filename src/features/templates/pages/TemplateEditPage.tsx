@@ -9,6 +9,7 @@ import { TopHeader } from '@/layouts/TopHeader'
 import { Button } from '@/components/ui/Button'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { ROUTES } from '@/routes/routes.constants'
+import { useLanguage } from '@/hooks/useLanguage'
 
 /**
  * TemplateEditPage — Edits an existing maintenance checklist template.
@@ -16,6 +17,7 @@ import { ROUTES } from '@/routes/routes.constants'
 export default function TemplateEditPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const { t } = useLanguage()
   const { templates, updateTemplate } = useTemplates()
   const [isSaving, setIsSaving] = useState(false)
 
@@ -27,12 +29,12 @@ export default function TemplateEditPage() {
   if (!template) {
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-slate-900">
-        <TopHeader title="Edit Template" showBack />
+        <TopHeader title={t('editTemplateTitle')} showBack />
         <ErrorState
-          title="Template Not Found"
-          message="This template no longer exists."
+          title={t('customerNotFound')}
+          message={t('customerNotFoundMsg')}
           onRetry={() => navigate(ROUTES.TEMPLATES, { replace: true })}
-          retryLabel="Back to Templates"
+          retryLabel={t('backToCustomers')}
         />
       </div>
     )
@@ -52,14 +54,14 @@ export default function TemplateEditPage() {
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-900 pb-10">
       <TopHeader
-        title="Edit Template"
+        title={t('editTemplateTitle')}
         subtitle={template.name}
         showBack
         rightAction={
           <button
             onClick={onSubmit}
             disabled={!isDirty || isSaving}
-            aria-label="Save changes"
+            aria-label={t('saveChanges')}
             className="
               flex items-center justify-center
               w-9 h-9 rounded-xl
@@ -88,7 +90,7 @@ export default function TemplateEditPage() {
               disabled={!isDirty}
               leftIcon={<MdSave className="text-xl" />}
             >
-              Save Changes
+              {t('saveChanges')}
             </Button>
           </div>
         </div>

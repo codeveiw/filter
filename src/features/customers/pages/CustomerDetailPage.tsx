@@ -5,7 +5,6 @@ import {
   MdLocationOn,
   MdEdit,
   MdDelete,
-  MdCheckCircle,
   MdBuildCircle,
   MdCalendarToday,
   MdSchedule,
@@ -14,7 +13,6 @@ import {
 
 import { useCustomers }         from '../hooks/useCustomers'
 import { useMaintenance }       from '@/features/maintenance/hooks/useMaintenance'
-import { CompleteMaintenanceModal } from '@/features/maintenance/components/CompleteMaintenanceModal'
 import { MaintenanceHistory }   from '@/features/maintenance/components/MaintenanceHistory'
 import { TopHeader }            from '@/layouts/TopHeader'
 import { Avatar }               from '@/components/ui/Avatar'
@@ -24,10 +22,10 @@ import { Card }                 from '@/components/ui/Card'
 import { Button }               from '@/components/ui/Button'
 import { ConfirmDialog }        from '@/components/ui/ConfirmDialog'
 import { ErrorState }           from '@/components/ui/ErrorState'
-import { Modal }                from '@/components/ui/Modal'
 import { ROUTES }               from '@/routes/routes.constants'
-import { formatDisplayDate }    from '@/utils/dateUtils'
+import { formatDisplayDate, daysFromToday }    from '@/utils/dateUtils'
 import { formatPhone, formatServiceCategory } from '@/utils/formatUtils'
+import { useLanguage }          from '@/hooks/useLanguage'
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
@@ -48,11 +46,11 @@ import { formatPhone, formatServiceCategory } from '@/utils/formatUtils'
 export default function CustomerDetailPage() {
   const { id }   = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const { t }    = useLanguage()
   const { customers, deleteCustomer } = useCustomers()
-  const { records, completeMaintenance, deleteRecord } = useMaintenance(id)
+  const { records, deleteRecord } = useMaintenance(id)
 
   const [isDeleteOpen,   setIsDeleteOpen]   = useState(false)
-  const [isCompleteOpen, setIsCompleteOpen] = useState(false)
   const [isDeleting,     setIsDeleting]     = useState(false)
 
   const customer = customers.find((c) => c.id === id)
@@ -60,12 +58,12 @@ export default function CustomerDetailPage() {
   if (!customer) {
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-slate-900">
-        <TopHeader title="Customer Details" showBack />
+        <TopHeader title={t('detailTitle')} showBack />
         <ErrorState
-          title="Customer Not Found"
-          message="This customer may have been deleted."
+          title={t('customerNotFound')}
+          message={t('customerNotFoundMsg')}
           onRetry={() => navigate(ROUTES.CUSTOMERS, { replace: true })}
-          retryLabel="Back to Customers"
+          retryLabel={t('backToCustomers')}
         />
       </div>
     )
@@ -80,11 +78,6 @@ export default function CustomerDetailPage() {
     navigate(ROUTES.CUSTOMERS, { replace: true })
   }
 
-  const handleMaintenanceComplete = (values: Parameters<typeof completeMaintenance>[1]) => {
-    completeMaintenance(customer.id, values)
-    setIsCompleteOpen(false)
-  }
-
   // ── Render ────────────────────────────────────────────────────────────
   const isUrgent = customer.status === 'overdue' || customer.status === 'due_today'
 
@@ -92,12 +85,12 @@ export default function CustomerDetailPage() {
     <>
       <div className="min-h-screen bg-slate-50 dark:bg-slate-900">
         <TopHeader
-          title="Customer Details"
+          title={t('detailTitle')}
           showBack
           rightAction={
             <button
               onClick={() => navigate(ROUTES.customerEdit(customer.id))}
-              aria-label="Edit customer"
+              aria-label={t('edit')}
               className="
                 flex items-center justify-center w-9 h-9 rounded-xl
                 text-primary-600 dark:text-primary-400
@@ -132,17 +125,17 @@ export default function CustomerDetailPage() {
 
           {/* ── Contact Info ─────────────────────────────────────── */}
           <Card padding="md">
-            <SectionLabel>Contact & Location</SectionLabel>
+            <SectionLabel>{t('contactLocation')}</SectionLabel>
             <div className="flex flex-col gap-3 mt-3">
               <DetailRow
                 icon={<MdPhone className="text-primary-500" />}
-                label="Phone"
+                label={t('phone')}
                 value={formatPhone(customer.phone)}
                 onCopy={() => copyToClipboard(customer.phone)}
               />
               <DetailRow
                 icon={<MdLocationOn className="text-success-600" />}
-                label="Address"
+                label={t('address')}
                 value={customer.address}
               />
             </div>
@@ -150,17 +143,17 @@ export default function CustomerDetailPage() {
 
           {/* ── Service Dates ────────────────────────────────────── */}
           <Card padding="md">
-            <SectionLabel>Service Schedule</SectionLabel>
+            <SectionLabel>{t('serviceSchedule')}</SectionLabel>
             <div className="flex flex-col gap-3 mt-3">
               <DetailRow
                 icon={<MdBuildCircle className="text-slate-400" />}
-                label="Installation Date"
+                label={t('installationDate')}
                 value={formatDisplayDate(customer.installationDate)}
               />
               <DetailRow
                 icon={<MdSchedule className="text-slate-400" />}
-                label="Maintenance Every"
-                value={`${customer.maintenanceInterval} Month${customer.maintenanceInterval !== 1 ? 's' : ''}`}
+                label={t('maintenanceEvery')}
+                value={`${customer.maintenanceInterval} ${t('months')}`}
               />
               <DetailRow
                 icon={
@@ -168,17 +161,95 @@ export default function CustomerDetailPage() {
                     className={isUrgent ? 'text-danger-500' : 'text-slate-400'}
                   />
                 }
-                label="Next Maintenance"
+                label={t('nextMaintenance')}
                 value={formatDisplayDate(customer.nextMaintenanceDate)}
                 accent={isUrgent}
               />
             </div>
           </Card>
 
+          {customer.templateName && (
+            <Card padding="md">
+              <SectionLabel>{t('linkedTemplate')}</SectionLabel>
+              <div className="flex flex-col gap-3 mt-3">
+                <DetailRow
+                  icon={<MdBuildCircle className="text-slate-400" />}
+                  label={t('templateName')}
+                  value={customer.templateName}
+                />
+                {customer.templateCategory && (
+                  <DetailRow
+                    icon={<MdBuildCircle className="text-slate-400" />}
+                    label={t('templateCategory')}
+                    value={t(customer.templateCategory === 'water_filter' ? 'waterFilter' : customer.templateCategory === 'air_conditioner' ? 'ac' : 'custom')}
+                  />
+                )}
+                {customer.templateSnapshot?.items.length ? (
+                  <div className="space-y-3 mt-4">
+                    <p className="text-xs font-semibold uppercase tracking-widest text-slate-400 dark:text-slate-500">
+                      {t('checklistItems')} ({customer.templateSnapshot.items.length})
+                    </p>
+                    <div className="flex flex-col gap-2.5">
+                      {customer.templateSnapshot.items.map((item) => {
+                        const daysLeft = item.nextReplacementDate ? daysFromToday(item.nextReplacementDate) : null
+                        let statusText = ''
+                        let statusColor = 'bg-slate-100 text-slate-600 dark:bg-slate-850 dark:text-slate-300'
+                        
+                        if (daysLeft !== null) {
+                          if (daysLeft < 0) {
+                            statusText = t('daysOverdue', { count: Math.abs(daysLeft) })
+                            statusColor = 'bg-danger-50 text-danger-700 dark:bg-danger-900/20 dark:text-danger-400'
+                          } else if (daysLeft === 0) {
+                            statusText = t('dueTodayLabel')
+                            statusColor = 'bg-danger-50 text-danger-700 dark:bg-danger-900/20 dark:text-danger-400'
+                          } else if (daysLeft <= 7) {
+                            statusText = t('inDays', { count: daysLeft })
+                            statusColor = 'bg-warning-50 text-warning-700 dark:bg-warning-900/20 dark:text-warning-400'
+                          } else {
+                            statusText = formatDisplayDate(item.nextReplacementDate!)
+                            statusColor = 'bg-success-50 text-success-700 dark:bg-success-900/20 dark:text-success-400'
+                          }
+                        }
+
+                        return (
+                          <div
+                            key={item.id}
+                            className="flex items-center justify-between p-3 rounded-2xl bg-slate-50/50 dark:bg-slate-850/50 border border-slate-100 dark:border-slate-800"
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <span className="text-xl text-primary-500 shrink-0">
+                                <MdBuildCircle />
+                              </span>
+                              <div className="min-w-0">
+                                <p className="text-sm font-semibold text-slate-800 dark:text-white truncate">
+                                  {item.label}
+                                </p>
+                                {item.replacementIntervalMonths && (
+                                  <p className="text-xs text-slate-400 dark:text-slate-500">
+                                    {t('every')} {item.replacementIntervalMonths} {t('months')}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                            {statusText && (
+                              <span className={`text-xs font-semibold px-2.5 py-1 rounded-full shrink-0 ${statusColor}`}>
+                                {statusText}
+                              </span>
+                            )}
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            </Card>
+          )}
+
           {/* ── Notes ───────────────────────────────────────────── */}
           {customer.notes && (
             <Card padding="md">
-              <SectionLabel>Notes</SectionLabel>
+              <SectionLabel>{t('notes')}</SectionLabel>
               <p className="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                 {customer.notes}
               </p>
@@ -187,7 +258,7 @@ export default function CustomerDetailPage() {
 
           {/* ── Maintenance history placeholder ──────────────────── */}
           <Card padding="md" flat>
-            <SectionLabel>Maintenance History</SectionLabel>
+            <SectionLabel>{t('historyTitle')}</SectionLabel>
             <div className="mt-2.5">
               <MaintenanceHistory records={records} onDeleteRecord={deleteRecord} />
             </div>
@@ -195,15 +266,14 @@ export default function CustomerDetailPage() {
 
           {/* ── Action Buttons ───────────────────────────────────── */}
           <div className="flex flex-col gap-3 pt-2 pb-4">
-            {/* Mark Complete */}
+            {/* Back */}
             <Button
               variant="primary"
               fullWidth
               size="lg"
-              leftIcon={<MdCheckCircle className="text-xl" />}
-              onClick={() => setIsCompleteOpen(true)}
+              onClick={() => navigate(ROUTES.CUSTOMERS)}
             >
-              Mark Maintenance Complete
+              {t('back')}
             </Button>
 
             {/* Edit */}
@@ -213,7 +283,7 @@ export default function CustomerDetailPage() {
               leftIcon={<MdEdit className="text-lg" />}
               onClick={() => navigate(ROUTES.customerEdit(customer.id))}
             >
-              Edit Customer
+              {t('editCustomerBtn')}
             </Button>
 
             {/* Delete */}
@@ -224,20 +294,12 @@ export default function CustomerDetailPage() {
               onClick={() => setIsDeleteOpen(true)}
               className="text-danger-600 dark:text-danger-400 hover:bg-danger-50 dark:hover:bg-red-900/20"
             >
-              Delete Customer
+              {t('deleteCustomerBtn')}
             </Button>
           </div>
 
         </div>
       </div>
-
-      {/* ── Complete Maintenance Modal ────────────────────────────── */}
-      <CompleteMaintenanceModal
-        isOpen={isCompleteOpen}
-        onClose={() => setIsCompleteOpen(false)}
-        customer={customer}
-        onSave={handleMaintenanceComplete}
-      />
 
       {/* ── Delete Confirmation ───────────────────────────────────── */}
       <ConfirmDialog
@@ -245,9 +307,9 @@ export default function CustomerDetailPage() {
         onClose={() => setIsDeleteOpen(false)}
         onConfirm={handleDelete}
         isLoading={isDeleting}
-        title="Delete Customer"
-        message={`This will permanently delete ${customer.name} and all their maintenance records. This cannot be undone.`}
-        confirmLabel="Delete Customer"
+        title={t('deleteCustomerConfirmTitle')}
+        message={t('deleteCustomerConfirmMsg', { name: customer.name })}
+        confirmLabel={t('deleteCustomerBtn')}
         variant="danger"
       />
     </>

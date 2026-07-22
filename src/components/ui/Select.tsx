@@ -70,7 +70,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             id={selectId}
             className={[
               'w-full h-11 text-sm rounded-2xl',
-              'appearance-none',           // Hide default OS arrow
+              // 'appearance-none',           // Keep native appearance for better mobile compatibility
               'bg-white dark:bg-slate-800',
               'text-slate-900 dark:text-white',
               'border',
@@ -92,7 +92,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
           >
             {/* Placeholder option */}
             {placeholder && (
-              <option value="" disabled>
+              <option value="">
                 {placeholder}
               </option>
             )}
@@ -108,12 +108,13 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             ))}
           </select>
 
-          {/* Custom dropdown arrow */}
+          {/* Custom dropdown arrow - hide on mobile to use native picker */}
           <MdExpandMore
             className="
               absolute right-3 top-1/2 -translate-y-1/2
               text-xl text-slate-400 dark:text-slate-500
               pointer-events-none
+              hidden md:block
             "
           />
         </div>

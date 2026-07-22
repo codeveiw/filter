@@ -1,5 +1,7 @@
 import { v4 as uuidv4 } from 'uuid'
 import type { Customer, CustomerFormValues } from '@/types/customer.types'
+import type { MaintenanceItem } from '@/types/maintenance.types'
+import { templateRepository } from '@/services/database/templateRepository'
 import { STORAGE_KEYS } from '@/constants/app.constants'
 import {
   calculateNextMaintenanceDate,
@@ -52,10 +54,55 @@ export const customerRepository = {
   /** Create a new customer from form values */
   create(values: CustomerFormValues): Customer {
     const now  = new Date().toISOString()
-    const next = calculateNextMaintenanceDate(
-      values.installationDate,
-      values.maintenanceInterval
+    const template = values.templateId ? templateRepository.getById(values.templateId) : null
+    
+    let itemsSnapshot = undefined
+    const installationDate = values.installationDate || todayISO()
+    let next = calculateNextMaintenanceDate(
+      installationDate,
+      values.templateId && template ? template.defaultMaintenanceInterval : values.maintenanceInterval
     )
+
+    if (template) {
+      const customItems = values.customItems || []
+      const mappedItems = template.items.map((item) => {
+        // Check if user provided a custom date for this item in the form
+        const formItem = customItems.find((ci) => ci.id === item.id)
+        
+        let nextReplacementDate: string
+        let lastReplacedDate: string = installationDate
+
+        if (formItem && !formItem.enabled) {
+          // Disabled: no next date
+          nextReplacementDate = ''
+        } else if (formItem?.nextReplacementDate) {
+          // User set a manual date
+          nextReplacementDate = formItem.nextReplacementDate
+        } else {
+          // Auto-calculate from installation date
+          const interval = item.replacementIntervalMonths ?? template.defaultMaintenanceInterval
+          nextReplacementDate = calculateNextMaintenanceDate(installationDate, interval)
+        }
+
+        return {
+          ...item,
+          lastReplacedDate,
+          nextReplacementDate,
+        }
+      })
+      itemsSnapshot = {
+        ...template,
+        items: mappedItems,
+      }
+      // Next overall date = earliest non-empty item date
+      const activeDates = mappedItems
+        .map(item => item.nextReplacementDate)
+        .filter(d => d && d.length > 0)
+      if (activeDates.length > 0) {
+        activeDates.sort()
+        next = activeDates[0]!
+      }
+    }
 
     const customer: Customer = {
       id:                  uuidv4(),
@@ -64,12 +111,14 @@ export const customerRepository = {
       address:             values.address.trim(),
       serviceCategory:     values.serviceCategory,
       customCategory:      values.customCategory?.trim(),
-      installationDate:    values.installationDate,
-      maintenanceInterval: values.maintenanceInterval,
+      installationDate:    installationDate,
+      maintenanceInterval: values.templateId && template ? template.defaultMaintenanceInterval : values.maintenanceInterval,
       nextMaintenanceDate: next,
+      templateId:         template?.id,
+      templateName:       template?.name,
+      templateCategory:   template?.category,
+      templateSnapshot:   itemsSnapshot,
       notes:               values.notes?.trim(),
-      templateId:          values.templateId,
-      maintenanceItems:    [],
       status:              deriveCustomerStatus(next),
       createdAt:           now,
       updatedAt:           now,
@@ -87,15 +136,105 @@ export const customerRepository = {
     if (index === -1) return null
 
     const existing = all[index]!
-    const interval = values.maintenanceInterval ?? existing.maintenanceInterval
+    const template = values.templateId !== undefined
+      ? (values.templateId ? templateRepository.getById(values.templateId) : null)
+      : undefined
+
+    let itemsSnapshot = existing.templateSnapshot
+    let interval = values.maintenanceInterval ?? existing.maintenanceInterval
     const installDate = values.installationDate ?? existing.installationDate
-    const next = calculateNextMaintenanceDate(installDate, interval)
+    let next = calculateNextMaintenanceDate(installDate, interval)
+
+    if (values.templateId !== undefined) {
+      if (template) {
+        const mappedItems = template.items.map((item) => {
+          const itemInterval = item.replacementIntervalMonths ?? template.defaultMaintenanceInterval
+          const itemNext = calculateNextMaintenanceDate(installDate, itemInterval)
+          return {
+            ...item,
+            lastReplacedDate: installDate,
+            nextReplacementDate: itemNext,
+          }
+        })
+        itemsSnapshot = {
+          ...template,
+          items: mappedItems,
+        }
+        interval = template.defaultMaintenanceInterval
+        if (mappedItems.length > 0) {
+          const nextDates = mappedItems.map(item => item.nextReplacementDate)
+          nextDates.sort()
+          next = nextDates[0]!
+        }
+      } else {
+        itemsSnapshot = undefined
+      }
+    } else if (existing.templateSnapshot && values.installationDate !== undefined) {
+      // If installation date changed, update all items' replacement dates based on new installation date
+      const mappedItems = existing.templateSnapshot.items.map((item) => {
+        const itemInterval = item.replacementIntervalMonths ?? existing.templateSnapshot!.defaultMaintenanceInterval
+        const itemNext = calculateNextMaintenanceDate(installDate, itemInterval)
+        return {
+          ...item,
+          lastReplacedDate: installDate,
+          nextReplacementDate: itemNext,
+        }
+      })
+      itemsSnapshot = {
+        ...existing.templateSnapshot,
+        items: mappedItems,
+      }
+      if (mappedItems.length > 0) {
+        const nextDates = mappedItems.map(item => item.nextReplacementDate)
+        nextDates.sort()
+        next = nextDates[0]!
+      }
+    } else if (existing.templateSnapshot) {
+      const nextDates = existing.templateSnapshot.items.map(item => item.nextReplacementDate ?? next)
+      if (nextDates.length > 0) {
+        nextDates.sort()
+        next = nextDates[0]!
+      }
+    }
+
+    // If template is being set and user provided custom item dates, use them
+    if (values.templateId !== undefined && template && values.customItems?.length) {
+      const mappedItems = template.items.map((item) => {
+        const formItem = values.customItems!.find((ci) => ci.id === item.id)
+        let nextReplacementDate: string
+        let lastReplacedDate = installDate
+
+        if (formItem && !formItem.enabled) {
+          nextReplacementDate = ''
+        } else if (formItem?.nextReplacementDate) {
+          nextReplacementDate = formItem.nextReplacementDate
+        } else {
+          const interval = item.replacementIntervalMonths ?? template.defaultMaintenanceInterval
+          nextReplacementDate = calculateNextMaintenanceDate(installDate, interval)
+        }
+        return { ...item, lastReplacedDate, nextReplacementDate }
+      })
+      itemsSnapshot = { ...template, items: mappedItems }
+      const activeDates = mappedItems.map(i => i.nextReplacementDate).filter(d => d && d.length > 0)
+      if (activeDates.length > 0) {
+        activeDates.sort()
+        next = activeDates[0]!
+      }
+    }
+
+    // Extract customItems so it doesn't bleed into the Customer entity
+    const { customItems: _ci, ...restValues } = values
 
     const updated: Customer = {
       ...existing,
-      ...values,
+      ...restValues,
       id,
+      maintenanceInterval: interval,
       nextMaintenanceDate: next,
+      templateId:       values.templateId !== undefined ? (values.templateId || undefined) : existing.templateId,
+      templateName:     values.templateId === undefined ? existing.templateName : (template?.name || undefined),
+      templateCategory: values.templateId === undefined ? existing.templateCategory : (template?.category || undefined),
+      templateSnapshot: itemsSnapshot,
       status:    deriveCustomerStatus(next),
       updatedAt: new Date().toISOString(),
     }
@@ -115,13 +254,51 @@ export const customerRepository = {
   },
 
   /** Update only the next maintenance date (called after completing maintenance) */
-  updateNextMaintenance(id: string, nextDate: string): boolean {
+  updateNextMaintenance(
+    id: string,
+    completedAt: string,
+    itemsSnapshot?: MaintenanceItem[]
+  ): boolean {
     const all   = readAll()
     const index = all.findIndex((c) => c.id === id)
     if (index === -1) return false
 
+    const customer = all[index]!
+    let nextDate = calculateNextMaintenanceDate(completedAt, customer.maintenanceInterval)
+
+    if (customer.templateSnapshot && itemsSnapshot) {
+      // Find which items are checked
+      const checkedIds = new Set(
+        itemsSnapshot.filter((item) => item.checked).map((item) => item.id)
+      )
+
+      const updatedItems = customer.templateSnapshot.items.map((item) => {
+        if (checkedIds.has(item.id)) {
+          const interval = item.replacementIntervalMonths ?? customer.templateSnapshot!.defaultMaintenanceInterval ?? customer.maintenanceInterval
+          const itemNext = calculateNextMaintenanceDate(completedAt, interval)
+          return {
+            ...item,
+            lastReplacedDate: completedAt,
+            nextReplacementDate: itemNext,
+          }
+        }
+        return item
+      })
+
+      customer.templateSnapshot = {
+        ...customer.templateSnapshot,
+        items: updatedItems,
+      }
+
+      if (updatedItems.length > 0) {
+        const nextDates = updatedItems.map((item) => item.nextReplacementDate ?? nextDate)
+        nextDates.sort()
+        nextDate = nextDates[0]!
+      }
+    }
+
     all[index] = {
-      ...all[index]!,
+      ...customer,
       nextMaintenanceDate: nextDate,
       status:    deriveCustomerStatus(nextDate),
       updatedAt: new Date().toISOString(),
@@ -141,42 +318,7 @@ export const customerRepository = {
   },
 
   /** Get customers with upcoming maintenance in N days */
-  getUpcoming(days: number = 7): Customer[] {
+  getUpcoming(_days: number = 7): Customer[] {
     return this.getAll().filter((c) => c.status === 'upcoming')
-  },
-
-  /** Seed sample data for first-time use */
-  seed(): void {
-    if (readAll().length > 0) return
-
-    const today = todayISO()
-    const samples: CustomerFormValues[] = [
-      {
-        name: 'Ahmed Mohamed',
-        phone: '01012345678',
-        address: '15 Tahrir St, Cairo',
-        serviceCategory: 'water_filter',
-        installationDate: '2025-04-18',
-        maintenanceInterval: 3,
-        notes: '5-stage RO system',
-      },
-      {
-        name: 'Sara Ali',
-        phone: '01198765432',
-        address: '7 Nile Corniche, Giza',
-        serviceCategory: 'air_conditioner',
-        installationDate: '2025-01-10',
-        maintenanceInterval: 6,
-      },
-      {
-        name: 'Mohamed Hassan',
-        phone: '01234567890',
-        address: '22 Maadi Rd, Cairo',
-        serviceCategory: 'water_filter',
-        installationDate: '2024-12-01',
-        maintenanceInterval: 3,
-      },
-    ]
-    samples.forEach((s) => this.create(s))
   },
 }

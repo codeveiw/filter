@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect } from 'react'
 import type { MaintenanceRecord } from '@/types/maintenance.types'
 import { maintenanceRepository } from '@/services/database/maintenanceRepository'
+import { customerRepository } from '@/services/database/customerRepository'
 import { useCustomers } from '@/features/customers/hooks/useCustomers'
 import { calculateNextMaintenanceDate } from '@/utils/dateUtils'
 
@@ -36,28 +37,30 @@ export function useMaintenance(customerId?: string) {
         completedAt: string
         notes?: string
         itemsSnapshot: MaintenanceRecord['itemsSnapshot']
+        amount?: number
       }
     ) => {
       const customer = customers.find((c) => c.id === targetCustomerId)
       if (!customer) throw new Error('Customer not found')
 
-      // Calculate next due date starting from completedAt date
-      const nextDate = calculateNextMaintenanceDate(
-        values.completedAt,
-        customer.maintenanceInterval
-      )
+      // 1. Update customer next date and item specific intervals
+      updateNextMaintenance(targetCustomerId, values.completedAt, values.itemsSnapshot)
 
-      // 1. Create maintenance log
+      // Fetch the updated customer so we get the correct recalculated overall next date
+      const updatedCustomer = customerRepository.getById(targetCustomerId)
+      const nextDate = updatedCustomer
+        ? updatedCustomer.nextMaintenanceDate
+        : calculateNextMaintenanceDate(values.completedAt, customer.maintenanceInterval)
+
+      // 2. Create maintenance log
       const record = maintenanceRepository.create({
         customerId: targetCustomerId,
         completedAt: values.completedAt,
         nextMaintenanceDate: nextDate,
         itemsSnapshot: values.itemsSnapshot,
         notes: values.notes,
+        amount: values.amount,
       })
-
-      // 2. Update customer next date
-      updateNextMaintenance(targetCustomerId, nextDate)
 
       // 3. Refresh local state
       loadRecords()

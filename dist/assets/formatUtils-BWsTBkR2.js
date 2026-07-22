@@ -1,0 +1,1 @@
+import{a as n}from"./serviceCategories-CBGnlr-x.js";function i(r){const e=r.replace(/\D/g,"");return e.length===11?`${e.slice(0,3)}-${e.slice(3,7)}-${e.slice(7)}`:r}function a(r,e){return r==="custom"&&e?e:n[r]}export{i as a,a as f};

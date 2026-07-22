@@ -1,18 +1,14 @@
 import { useNavigate } from 'react-router'
 import { ROUTES } from '@/routes/routes.constants'
 import { MdHome, MdSearchOff } from 'react-icons/md'
+import { useLanguage } from '@/hooks/useLanguage'
 
 /**
  * NotFoundPage — displayed when a route doesn't match any known path.
- *
- * The AppRouter catches unknown routes with:
- *   <Route path="*" element={<Navigate to="/" replace />} />
- *
- * This page is shown when navigating inside the app to an invalid
- * dynamic segment (e.g., customer ID that doesn't exist).
  */
 export default function NotFoundPage() {
   const navigate = useNavigate()
+  const { t } = useLanguage()
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex flex-col items-center justify-center px-8">
@@ -24,10 +20,10 @@ export default function NotFoundPage() {
 
       {/* Copy */}
       <h1 className="text-2xl font-bold text-slate-900 dark:text-white text-center">
-        Page Not Found
+        {t('pageNotFound')}
       </h1>
       <p className="text-slate-500 dark:text-slate-400 text-sm text-center mt-3 leading-relaxed">
-        The page you're looking for doesn't exist or has been moved.
+        {t('pageNotFoundDesc')}
       </p>
 
       {/* CTA */}
@@ -43,7 +39,7 @@ export default function NotFoundPage() {
         "
       >
         <MdHome className="text-xl" />
-        Go to Dashboard
+        {t('goToDashboard')}
       </button>
 
     </div>

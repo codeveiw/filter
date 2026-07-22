@@ -38,16 +38,42 @@ export const customerSchema = z
 
     installationDate: z
       .string()
-      .min(1, 'Installation date is required')
-      .regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date format'),
+      .optional(),
 
     maintenanceInterval: z.coerce
       .number()
       .min(1, 'Please select a maintenance interval'),
 
+    templateId: z.string().optional(),
+
+    maintenancePrice: z.coerce
+      .number()
+      .min(0, 'Price must be a positive number')
+      .optional(),
+
+    paidAmount: z.coerce
+      .number()
+      .min(0, 'Paid amount must be a positive number')
+      .optional(),
+
+    remainingAmount: z.coerce
+      .number()
+      .min(0, 'Remaining amount must be a positive number')
+      .optional(),
+
     notes: z.string().max(500, 'Notes are too long').optional(),
 
-    templateId: z.string().optional(),
+    customItems: z
+      .array(
+        z.object({
+          id: z.string(),
+          label: z.string(),
+          enabled: z.boolean(),
+          nextReplacementDate: z.string().optional(),
+        })
+      )
+      .optional()
+      .default([]),
   })
   // Cross-field validation: customCategory required when category is 'custom'
   .superRefine((data, ctx) => {

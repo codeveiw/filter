@@ -9,6 +9,7 @@ import { TopHeader }       from '@/layouts/TopHeader'
 import { Button }          from '@/components/ui/Button'
 import { ErrorState }      from '@/components/ui/ErrorState'
 import { ROUTES }          from '@/routes/routes.constants'
+import { useLanguage }     from '@/hooks/useLanguage'
 
 /**
  * CustomerEditPage — pre-fills CustomerForm with existing customer data.
@@ -22,6 +23,7 @@ import { ROUTES }          from '@/routes/routes.constants'
 export default function CustomerEditPage() {
   const { id }      = useParams<{ id: string }>()
   const navigate    = useNavigate()
+  const { t }       = useLanguage()
   const { customers, updateCustomer } = useCustomers()
   const [isSaving, setIsSaving] = useState(false)
 
@@ -34,12 +36,12 @@ export default function CustomerEditPage() {
   if (!customer) {
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-slate-900">
-        <TopHeader title="Edit Customer" showBack />
+        <TopHeader title={t('editCustomerTitle')} showBack />
         <ErrorState
-          title="Customer Not Found"
-          message="This customer no longer exists."
+          title={t('customerNotFound')}
+          message={t('customerNotFoundMsg')}
           onRetry={() => navigate(ROUTES.CUSTOMERS, { replace: true })}
-          retryLabel="Back to Customers"
+          retryLabel={t('backToCustomers')}
         />
       </div>
     )
@@ -62,14 +64,14 @@ export default function CustomerEditPage() {
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-900">
       <TopHeader
-        title="Edit Customer"
+        title={t('editCustomerTitle')}
         subtitle={customer.name}
         showBack
         rightAction={
           <button
             onClick={onSubmit}
             disabled={!isDirty || isSaving}
-            aria-label="Save changes"
+            aria-label={t('saveChanges')}
             className="
               flex items-center justify-center
               w-9 h-9 rounded-xl
@@ -98,7 +100,7 @@ export default function CustomerEditPage() {
               disabled={!isDirty}
               leftIcon={<MdSave className="text-xl" />}
             >
-              Save Changes
+              {t('saveChanges')}
             </Button>
           </div>
         </div>

@@ -14,6 +14,7 @@ import { StatusBadge }   from '@/components/ui/StatusBadge'
 import { Badge }         from '@/components/ui/Badge'
 import { formatDisplayDate, daysFromToday } from '@/utils/dateUtils'
 import { formatPhone, formatServiceCategory } from '@/utils/formatUtils'
+import { useLanguage }   from '@/hooks/useLanguage'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -24,12 +25,12 @@ interface CustomerCardProps {
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-function getNextDateLabel(customer: Customer): { text: string; urgent: boolean } {
+function getNextDateLabel(customer: Customer, t: (key: string, r?: Record<string, string | number>) => string): { text: string; urgent: boolean } {
   const days = daysFromToday(customer.nextMaintenanceDate)
 
-  if (days < 0)  return { text: `${Math.abs(days)}d overdue`, urgent: true }
-  if (days === 0) return { text: 'Due today!',               urgent: true }
-  if (days <= 7)  return { text: `In ${days} days`,          urgent: false }
+  if (days < 0)  return { text: t('daysOverdue', { count: Math.abs(days) }), urgent: true }
+  if (days === 0) return { text: t('dueTodayLabel'), urgent: true }
+  if (days <= 7)  return { text: t('inDays', { count: days }), urgent: false }
   return { text: formatDisplayDate(customer.nextMaintenanceDate), urgent: false }
 }
 
@@ -37,21 +38,11 @@ function getNextDateLabel(customer: Customer): { text: string; urgent: boolean }
 
 /**
  * CustomerCard — a rich, tappable card shown in the customer list.
- *
- * Layout:
- *  ┌─────────────────────────────────────────────┐
- *  │  [Avatar]  Name                [StatusBadge] │
- *  │            Category badge                    │
- *  ├─────────────────────────────────────────────┤
- *  │  📞 Phone       📍 Address (truncated)       │
- *  │  📅 Next maintenance date                    │
- *  ├─────────────────────────────────────────────┤
- *  │  [Edit btn]          [Delete btn]  [Details >]│
- *  └─────────────────────────────────────────────┘
  */
 export function CustomerCard({ customer, onDelete }: CustomerCardProps) {
   const navigate    = useNavigate()
-  const { text: nextLabel, urgent } = getNextDateLabel(customer)
+  const { t }       = useLanguage()
+  const { text: nextLabel, urgent } = getNextDateLabel(customer, t)
 
   const handleCardClick = () => {
     navigate(ROUTES.customerDetail(customer.id))
@@ -107,7 +98,7 @@ export function CustomerCard({ customer, onDelete }: CustomerCardProps) {
         <InfoRow icon={<MdLocationOn />} text={customer.address} truncate />
         <InfoRow
           icon={<MdCalendarToday />}
-          text={`Next service: ${nextLabel}`}
+          text={`${t('nextService')}: ${nextLabel}`}
           accent={urgent ? 'danger' : undefined}
         />
       </div>
@@ -122,7 +113,7 @@ export function CustomerCard({ customer, onDelete }: CustomerCardProps) {
           {/* Edit */}
           <button
             onClick={handleEdit}
-            aria-label={`Edit ${customer.name}`}
+            aria-label={`${t('edit')} ${customer.name}`}
             className="
               flex items-center gap-1.5 px-3 py-1.5
               text-xs font-medium
@@ -134,13 +125,13 @@ export function CustomerCard({ customer, onDelete }: CustomerCardProps) {
             "
           >
             <MdEdit className="text-sm" />
-            Edit
+            {t('edit')}
           </button>
 
           {/* Delete */}
           <button
             onClick={handleDelete}
-            aria-label={`Delete ${customer.name}`}
+            aria-label={`${t('delete')} ${customer.name}`}
             className="
               flex items-center gap-1.5 px-3 py-1.5
               text-xs font-medium
@@ -152,13 +143,13 @@ export function CustomerCard({ customer, onDelete }: CustomerCardProps) {
             "
           >
             <MdDelete className="text-sm" />
-            Delete
+            {t('delete')}
           </button>
         </div>
 
         {/* Details link */}
         <span className="flex items-center gap-0.5 text-xs text-slate-400 dark:text-slate-500">
-          Details <MdChevronRight />
+          {t('details')} <MdChevronRight className="rtl:rotate-180" />
         </span>
       </div>
     </div>

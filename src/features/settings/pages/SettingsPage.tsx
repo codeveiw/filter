@@ -1,22 +1,20 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   MdNotifications,
   MdPalette,
-  MdRestore,
-  MdDeleteForever,
   MdOutlineDoneAll,
+  MdBackup,
+  MdCloudDownload,
+  MdCloudUpload,
 } from 'react-icons/md'
 
 import { useTheme, useLanguage } from '@/hooks'
 import { useCustomers } from '@/features/customers/hooks/useCustomers'
-import { useTemplates } from '@/features/templates/hooks/useTemplates'
-import { customerRepository } from '@/services/database/customerRepository'
-import { templateRepository } from '@/services/database/templateRepository'
-import { maintenanceRepository } from '@/services/database/maintenanceRepository'
+
 import { notificationService } from '@/services/notifications/notificationService'
+import { backupService, type BackupData } from '@/services/backup/backupService'
 import { STORAGE_KEYS } from '@/constants/app.constants'
 import { Card } from '@/components/ui/Card'
-import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 
 interface AppSettings {
@@ -34,8 +32,7 @@ const DEFAULT_SETTINGS: AppSettings = {
 export default function SettingsPage() {
   const { theme, setTheme } = useTheme()
   const { language, setLanguage, t } = useLanguage()
-  const { refreshCustomers } = useCustomers()
-  const { templates } = useTemplates()
+  const { customers } = useCustomers()
 
   // ── Settings Local State ──────────────────────────────────────────────────
   const [settings, setSettingsState] = useState<AppSettings>(() => {
@@ -48,9 +45,11 @@ export default function SettingsPage() {
   })
 
   // ── Confirm Dialog States ──────────────────────────────────────────────────
-  const [isWipeOpen, setIsWipeOpen] = useState(false)
-  const [isSeedOpen, setIsSeedOpen] = useState(false)
   const [toastMsg, setToastMsg] = useState<string | null>(null)
+  const [isRestoreConfirmOpen, setIsRestoreConfirmOpen] = useState(false)
+  const [backupToRestore, setBackupToRestore] = useState<BackupData | null>(null)
+  const [isExporting, setIsExporting] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   // ── Toast Handler ─────────────────────────────────────────────────────────
   const showToast = (msg: string) => {
@@ -62,53 +61,59 @@ export default function SettingsPage() {
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings))
+      notificationService.scheduleReminders(customers)
     } catch {
       // Offline safety
     }
-  }, [settings])
+  }, [settings, customers])
 
   const updateSetting = <K extends keyof AppSettings>(key: K, val: AppSettings[K]) => {
     setSettingsState((prev) => ({ ...prev, [key]: val }))
     showToast(t('save') + '!')
   }
 
-  // ── DB Actions ────────────────────────────────────────────────────────────
-  const handleWipeData = () => {
-    // Clear all data
-    localStorage.removeItem(STORAGE_KEYS.CUSTOMERS)
-    localStorage.removeItem(STORAGE_KEYS.TEMPLATES)
-    localStorage.removeItem(STORAGE_KEYS.MAINTENANCE_RECORDS)
+  // ── Backup Handlers ───────────────────────────────────────────────────────
+  const handleExportBackup = async () => {
+    setIsExporting(true)
+    try {
+      await backupService.exportBackup()
+      showToast(t('backupExported'))
+    } catch (error) {
+      showToast(t('backupError'))
+    } finally {
+      setIsExporting(false)
+    }
+  }
+
+  const handleImportBackup = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (!file) return
+
+    try {
+      const backup = await backupService.importBackup(file)
+      setBackupToRestore(backup)
+      setIsRestoreConfirmOpen(true)
+    } catch (error) {
+      showToast(t('backupImportError'))
+    }
     
-    // Refresh application contexts
-    refreshCustomers()
-    notificationService.cancelAll()
-
-    setIsWipeOpen(false)
-    showToast(language === 'ar' ? 'تم مسح جميع سجلات قاعدة البيانات!' : 'All database records cleared!')
-    // Force reload window to cleanly reset all state providers
-    setTimeout(() => window.location.reload(), 500)
+    // Reset file input
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ''
+    }
   }
 
-  const handleSeedData = () => {
-    // Clear first to avoid duplicates
-    localStorage.removeItem(STORAGE_KEYS.CUSTOMERS)
-    localStorage.removeItem(STORAGE_KEYS.TEMPLATES)
-    localStorage.removeItem(STORAGE_KEYS.MAINTENANCE_RECORDS)
+  const handleRestoreBackup = async () => {
+    if (!backupToRestore) return
 
-    // Seed repositories
-    templateRepository.seed()
-    customerRepository.seed()
-
-    // Refresh context data
-    refreshCustomers()
-
-    // Sync notification reminders
-    notificationService.scheduleReminders(customerRepository.getAll())
-
-    setIsSeedOpen(false)
-    showToast(language === 'ar' ? 'تم إعادة تعيين قاعدة البيانات وإدخال عينات البيانات!' : 'Database reset with sample records!')
-    setTimeout(() => window.location.reload(), 500)
+    try {
+      await backupService.restoreBackup(backupToRestore)
+      showToast(t('backupRestored'))
+    } catch (error) {
+      showToast(t('backupRestoreError'))
+    }
   }
+
 
   return (
     <div className="flex flex-col gap-5 pb-20 animate-fade-in">
@@ -128,7 +133,7 @@ export default function SettingsPage() {
             <div>
               <p className="text-sm font-semibold text-slate-800 dark:text-white">{t('darkMode')}</p>
               <p className="text-xs text-slate-400 dark:text-slate-500">
-                {language === 'ar' ? 'تفعيل مظهر التطبيق الداكن' : 'Toggle dark styling override'}
+                {t('toggleDarkModeDesc')}
               </p>
             </div>
             <button
@@ -150,7 +155,7 @@ export default function SettingsPage() {
                 {t('language')}
               </p>
               <p className="text-xs text-slate-400 dark:text-slate-500">
-                {language === 'ar' ? 'اختر لغة واجهة التطبيق' : 'Choose app interface language'}
+                {t('chooseLanguageDesc')}
               </p>
             </div>
             <div className="flex bg-slate-50 dark:bg-slate-850 p-1 rounded-2xl border border-slate-100 dark:border-slate-800 shrink-0">
@@ -192,7 +197,7 @@ export default function SettingsPage() {
             <div>
               <p className="text-sm font-semibold text-slate-800 dark:text-white">{t('enableNotifications')}</p>
               <p className="text-xs text-slate-400 dark:text-slate-500">
-                {language === 'ar' ? 'تنبيهي عندما تحتاج الفلاتر أو الأجهزة إلى صيانة' : 'Alert me when filters need service'}
+                {t('notificationsDesc')}
               </p>
             </div>
             <button
@@ -245,6 +250,7 @@ export default function SettingsPage() {
                   <option value={2}>{t('daysBefore', { count: 2 })}</option>
                   <option value={3}>{t('daysBefore', { count: 3 })}</option>
                   <option value={7}>{t('weekBefore')}</option>
+                  <option value={-2}>{t('bothDays')}</option>
                 </select>
               </div>
             </>
@@ -252,54 +258,77 @@ export default function SettingsPage() {
         </Card>
       </section>
 
-      {/* ── SECTION: Database Maintenance ─────────────────────────────── */}
+      {/* ── SECTION: Backup & Restore ─────────────────────────────────────── */}
       <section>
-        <SectionTitle icon={<MdRestore />} label={t('dbMaintenance')} />
+        <SectionTitle icon={<MdBackup />} label={t('backupRestore')} />
         <Card padding="md" className="flex flex-col gap-3">
-          {/* Seed samples */}
-          <Button
-            variant="outline"
-            fullWidth
-            onClick={() => setIsSeedOpen(true)}
-            leftIcon={<MdRestore className="text-xl" />}
+          {/* Export Backup */}
+          <button
+            onClick={handleExportBackup}
+            disabled={isExporting}
+            className="
+              flex items-center gap-3 px-4 py-3 rounded-2xl
+              bg-slate-50 dark:bg-slate-850
+              border border-slate-100 dark:border-slate-800
+              text-slate-700 dark:text-slate-200
+              hover:bg-slate-100 dark:hover:bg-slate-800
+              active:scale-98 transition-all duration-150
+              disabled:opacity-50 disabled:cursor-not-allowed
+            "
           >
-            {t('resetData')}
-          </Button>
+            <MdCloudDownload className="text-xl text-primary-600 dark:text-primary-400" />
+            <div className="flex-1 text-right">
+              <p className="text-sm font-semibold">{t('exportBackup')}</p>
+              <p className="text-xs text-slate-400 dark:text-slate-500">{t('exportBackupDesc')}</p>
+            </div>
+          </button>
 
-          {/* Wipe Database */}
-          <Button
-            variant="ghost"
-            fullWidth
-            onClick={() => setIsWipeOpen(true)}
-            leftIcon={<MdDeleteForever className="text-xl" />}
-            className="text-danger-600 dark:text-danger-400 hover:bg-danger-50 dark:hover:bg-red-900/10"
+          {/* Import Backup */}
+          <button
+            onClick={() => fileInputRef.current?.click()}
+            className="
+              flex items-center gap-3 px-4 py-3 rounded-2xl
+              bg-slate-50 dark:bg-slate-850
+              border border-slate-100 dark:border-slate-800
+              text-slate-700 dark:text-slate-200
+              hover:bg-slate-100 dark:hover:bg-slate-800
+              active:scale-98 transition-all duration-150
+            "
           >
-            {t('wipeData')}
-          </Button>
+            <MdCloudUpload className="text-xl text-primary-600 dark:text-primary-400" />
+            <div className="flex-1 text-right">
+              <p className="text-sm font-semibold">{t('importBackup')}</p>
+              <p className="text-xs text-slate-400 dark:text-slate-500">{t('importBackupDesc')}</p>
+            </div>
+          </button>
+          
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".json"
+            onChange={handleImportBackup}
+            className="hidden"
+          />
         </Card>
       </section>
 
-      {/* ── Wipe Confirmation Dialog ───────────────────────────────────── */}
+      {/* ── Restore Confirmation Dialog ───────────────────────────────────── */}
       <ConfirmDialog
-        isOpen={isWipeOpen}
-        onClose={() => setIsWipeOpen(false)}
-        onConfirm={handleWipeData}
-        title={t('wipeConfirmTitle')}
-        message={t('wipeConfirmMsg')}
-        confirmLabel={t('wipeData')}
+        isOpen={isRestoreConfirmOpen}
+        onClose={() => {
+          setIsRestoreConfirmOpen(false)
+          setBackupToRestore(null)
+        }}
+        onConfirm={handleRestoreBackup}
+        title={t('restoreBackupConfirmTitle')}
+        message={backupToRestore 
+          ? `${t('restoreBackupWarning')}\n\n${t('backupDate')}: ${new Date(backupToRestore.backupDate).toLocaleDateString()}\n${t('version')}: ${backupToRestore.version}\n${t('customersCount')}: ${backupToRestore.metadata.customerCount}\n${t('templatesCount')}: ${backupToRestore.metadata.templateCount}\n${t('maintenanceRecordsCount')}: ${backupToRestore.metadata.maintenanceRecordCount}`
+          : t('restoreBackupConfirmMsg')
+        }
+        confirmLabel={t('restoreBackup')}
         variant="danger"
       />
 
-      {/* ── Seed Confirmation Dialog ───────────────────────────────────── */}
-      <ConfirmDialog
-        isOpen={isSeedOpen}
-        onClose={() => setIsSeedOpen(false)}
-        onConfirm={handleSeedData}
-        title={t('seedConfirmTitle')}
-        message={t('seedConfirmMsg')}
-        confirmLabel={t('resetData')}
-        variant="danger"
-      />
     </div>
   )
 }

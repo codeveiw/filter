@@ -1,5 +1,5 @@
 import { v4 as uuidv4 } from 'uuid'
-import type { MaintenanceTemplate, MaintenanceItem, TemplateFormValues } from '@/types/template.types'
+import type { MaintenanceTemplate, TemplateItem, TemplateFormValues } from '@/types/template.types'
 import { STORAGE_KEYS } from '@/constants/app.constants'
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -17,12 +17,18 @@ function writeAll(templates: MaintenanceTemplate[]): void {
   localStorage.setItem(STORAGE_KEYS.TEMPLATES, JSON.stringify(templates))
 }
 
-function buildItems(rawItems: TemplateFormValues['items']): MaintenanceItem[] {
+function buildItems(rawItems: TemplateFormValues['items']): TemplateItem[] {
   return rawItems.map((item, index) => ({
     id:      item.id ?? uuidv4(),
     label:   item.label.trim(),
-    checked: false,
     order:   item.order ?? index,
+    replacementIntervalMonths: item.replacementIntervalMonths,
+    defaultCost: item.defaultCost,
+    defaultPrice: item.defaultPrice,
+    defaultNotes: item.defaultNotes,
+    color: item.color,
+    icon: item.icon,
+    estimatedTime: item.estimatedTime,
   }))
 }
 
@@ -44,6 +50,8 @@ export const templateRepository = {
       id:          uuidv4(),
       name:        values.name.trim(),
       description: values.description?.trim(),
+      category:    values.category,
+      defaultMaintenanceInterval: values.defaultMaintenanceInterval,
       items:       buildItems(values.items),
       createdAt:   now,
       updatedAt:   now,
@@ -62,6 +70,8 @@ export const templateRepository = {
       ...all[index]!,
       name:        values.name.trim(),
       description: values.description?.trim(),
+      category:    values.category,
+      defaultMaintenanceInterval: values.defaultMaintenanceInterval,
       items:       buildItems(values.items),
       updatedAt:   new Date().toISOString(),
     }
@@ -87,57 +97,12 @@ export const templateRepository = {
       ...source,
       id:        uuidv4(),
       name:      `${source.name} (Copy)`,
-      items:     source.items.map((item) => ({ ...item, id: uuidv4(), checked: false })),
+      items:     source.items.map((item) => ({ ...item, id: uuidv4() })),
       createdAt: now,
       updatedAt: now,
     }
     const all = readAll()
     writeAll([...all, copy])
     return copy
-  },
-
-  /** Seed 3 default templates on first launch */
-  seed(): void {
-    if (readAll().length > 0) return
-    const defaults: TemplateFormValues[] = [
-      {
-        name:        '5-Stage Water Filter',
-        description: 'Standard 5-stage reverse osmosis filter system',
-        items: [
-          { label: 'PP Sediment Filter (Stage 1)', order: 0 },
-          { label: 'Carbon Block Filter (Stage 2)', order: 1 },
-          { label: 'RO Membrane (Stage 3)',         order: 2 },
-          { label: 'Post Carbon Filter (Stage 4)',  order: 3 },
-          { label: 'Alkaline Mineral Filter (Stage 5)', order: 4 },
-        ],
-      },
-      {
-        name:        '7-Stage Water Filter',
-        description: 'Premium 7-stage reverse osmosis filter system',
-        items: [
-          { label: 'PP Sediment Filter (Stage 1)', order: 0 },
-          { label: 'Carbon Block Filter (Stage 2)', order: 1 },
-          { label: 'Carbon Block Filter (Stage 3)', order: 2 },
-          { label: 'RO Membrane (Stage 4)',         order: 3 },
-          { label: 'Post Carbon Filter (Stage 5)',  order: 4 },
-          { label: 'Alkaline Filter (Stage 6)',     order: 5 },
-          { label: 'UV Sterilizer (Stage 7)',       order: 6 },
-        ],
-      },
-      {
-        name:        'Air Conditioner Service',
-        description: 'Full AC maintenance checklist',
-        items: [
-          { label: 'Clean Air Filters',         order: 0 },
-          { label: 'Clean Indoor Coils',        order: 1 },
-          { label: 'Clean Outdoor Unit',        order: 2 },
-          { label: 'Check Refrigerant Level',   order: 3 },
-          { label: 'Check Electrical Connections', order: 4 },
-          { label: 'Test Thermostat',           order: 5 },
-          { label: 'General Inspection Report', order: 6 },
-        ],
-      },
-    ]
-    defaults.forEach((d) => this.create(d))
   },
 }

@@ -8,12 +8,14 @@ import { TemplateForm } from '../components/TemplateForm'
 import { TopHeader } from '@/layouts/TopHeader'
 import { Button } from '@/components/ui/Button'
 import { ROUTES } from '@/routes/routes.constants'
+import { useLanguage } from '@/hooks/useLanguage'
 
 /**
  * AddTemplatePage — Creates a new maintenance checklist template.
  */
 export default function AddTemplatePage() {
   const navigate = useNavigate()
+  const { t } = useLanguage()
   const { addTemplate } = useTemplates()
   const form = useTemplateForm()
   const [isSaving, setIsSaving] = useState(false)
@@ -33,13 +35,13 @@ export default function AddTemplatePage() {
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-900 pb-10">
       <TopHeader
-        title="Create Template"
+        title={t('createTemplate')}
         showBack
         rightAction={
           <button
             onClick={onSubmit}
             disabled={!isDirty || isSaving}
-            aria-label="Save template"
+            aria-label={t('save')}
             className="
               flex items-center justify-center
               w-9 h-9 rounded-xl
@@ -68,7 +70,7 @@ export default function AddTemplatePage() {
               disabled={!isDirty}
               leftIcon={<MdSave className="text-xl" />}
             >
-              Save Template
+              {t('save')}
             </Button>
           </div>
         </div>

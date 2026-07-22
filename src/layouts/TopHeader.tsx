@@ -72,7 +72,7 @@ export function TopHeader({
                 active:scale-90 transition-all duration-150
               "
             >
-              <MdArrowBack className="text-2xl" />
+              <MdArrowBack className="text-2xl rtl:rotate-180" />
             </button>
           )}
         </div>

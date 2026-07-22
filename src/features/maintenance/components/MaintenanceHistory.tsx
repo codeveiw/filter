@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import type { MaintenanceRecord } from '@/types/maintenance.types'
 import { Card } from '@/components/ui/Card'
-import { Badge } from '@/components/ui/Badge'
+
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { formatDisplayDate } from '@/utils/dateUtils'
 import { MdDelete, MdExpandMore, MdExpandLess, MdHistory, MdCheck } from 'react-icons/md'
+import { useLanguage } from '@/hooks/useLanguage'
 
 interface MaintenanceHistoryProps {
   records: MaintenanceRecord[]
@@ -19,6 +20,7 @@ interface MaintenanceHistoryProps {
 export function MaintenanceHistory({ records, onDeleteRecord }: MaintenanceHistoryProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [recordToDelete, setRecordToDelete] = useState<string | null>(null)
+  const { t } = useLanguage()
 
   const toggleExpand = (id: string) => {
     setExpandedId((prev) => (prev === id ? null : id))
@@ -31,12 +33,13 @@ export function MaintenanceHistory({ records, onDeleteRecord }: MaintenanceHisto
     }
   }
 
+
   if (records.length === 0) {
     return (
       <Card padding="md" flat className="text-center py-6">
         <MdHistory className="text-3xl text-slate-300 dark:text-slate-600 mx-auto mb-2" />
         <p className="text-sm text-slate-500 dark:text-slate-400">
-          No maintenance history recorded yet.
+          {t('noHistory')}
         </p>
       </Card>
     )
@@ -62,7 +65,7 @@ export function MaintenanceHistory({ records, onDeleteRecord }: MaintenanceHisto
                 </p>
                 {totalCount > 0 && (
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                    {checkedCount} of {totalCount} tasks completed
+                    {t('tasksCompleted', { checked: checkedCount, total: totalCount })}
                   </p>
                 )}
               </div>
@@ -99,7 +102,7 @@ export function MaintenanceHistory({ records, onDeleteRecord }: MaintenanceHisto
                 {totalCount > 0 ? (
                   <div className="flex flex-col gap-1.5 mt-2">
                     <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500 mb-1">
-                      Checklist Tasks
+                      {t('checklistTasks')}
                     </p>
                     {record.itemsSnapshot.map((item) => (
                       <div key={item.id} className="flex items-center gap-2 text-xs">
@@ -127,13 +130,16 @@ export function MaintenanceHistory({ records, onDeleteRecord }: MaintenanceHisto
                 {record.notes && (
                   <div className="mt-3">
                     <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500 mb-1">
-                      Service Notes
+                      {t('serviceNotes')}
                     </p>
                     <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed bg-white dark:bg-slate-800 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800/80">
                       {record.notes}
                     </p>
                   </div>
                 )}
+                
+                {/* Share Action */}
+                {/* Invoice sharing removed */}
               </div>
             )}
           </Card>
@@ -144,9 +150,9 @@ export function MaintenanceHistory({ records, onDeleteRecord }: MaintenanceHisto
         isOpen={recordToDelete !== null}
         onClose={() => setRecordToDelete(null)}
         onConfirm={handleDelete}
-        title="Delete Record"
-        message="Are you sure you want to delete this maintenance history record? This will permanently remove the log."
-        confirmLabel="Delete"
+        title={t('deleteRecord')}
+        message={t('deleteRecordMsg')}
+        confirmLabel={t('delete')}
         variant="danger"
       />
     </div>

@@ -6,6 +6,7 @@ import { StatusBadge } from '@/components/ui/StatusBadge'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { formatDisplayDate } from '@/utils/dateUtils'
 import { MdPeople, MdChevronRight } from 'react-icons/md'
+import { useLanguage } from '@/hooks/useLanguage'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -21,6 +22,8 @@ interface CustomerRowProps {
 }
 
 function CustomerRow({ customer, onClick }: CustomerRowProps) {
+  const { t } = useLanguage()
+
   return (
     <button
       onClick={onClick}
@@ -41,7 +44,7 @@ function CustomerRow({ customer, onClick }: CustomerRowProps) {
           {customer.name}
         </p>
         <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-          Next: {formatDisplayDate(customer.nextMaintenanceDate)}
+          {t('next')}: {formatDisplayDate(customer.nextMaintenanceDate)}
         </p>
       </div>
 
@@ -64,6 +67,7 @@ function CustomerRow({ customer, onClick }: CustomerRowProps) {
  */
 export function RecentCustomers({ customers }: RecentCustomersProps) {
   const navigate = useNavigate()
+  const { t } = useLanguage()
 
   return (
     <div className="bg-white dark:bg-slate-800 rounded-3xl shadow-card overflow-hidden">
@@ -71,13 +75,13 @@ export function RecentCustomers({ customers }: RecentCustomersProps) {
       {/* Header */}
       <div className="flex items-center justify-between px-4 pt-4 pb-2">
         <h2 className="text-base font-semibold text-slate-800 dark:text-white">
-          Recent Customers
+          {t('recentCustomers')}
         </h2>
         <button
           onClick={() => navigate(ROUTES.CUSTOMERS)}
           className="text-xs font-medium text-primary-600 dark:text-primary-400 hover:underline"
         >
-          See all
+          {t('seeAll')}
         </button>
       </div>
 
@@ -86,8 +90,8 @@ export function RecentCustomers({ customers }: RecentCustomersProps) {
         <div className="pb-4">
           <EmptyState
             icon={<MdPeople className="text-4xl text-slate-300 dark:text-slate-600" />}
-            title="No Customers Yet"
-            description="Add your first customer with the + button below."
+            title={t('noCustomersYet')}
+            description={t('addFirstCustomer')}
           />
         </div>
       ) : (

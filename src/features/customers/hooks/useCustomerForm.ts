@@ -1,6 +1,6 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { customerSchema, type CustomerSchemaValues } from '../schemas/customer.schema'
+import { customerSchema } from '../schemas/customer.schema'
 import type { Customer } from '@/types/customer.types'
 import { todayISO } from '@/utils/dateUtils'
 
@@ -23,7 +23,7 @@ interface UseCustomerFormOptions {
  * giving immediate feedback — important for mobile forms.
  */
 export function useCustomerForm({ defaultValues }: UseCustomerFormOptions = {}) {
-  const form = useForm<CustomerSchemaValues>({
+  const form = useForm<any>({
     resolver:     zodResolver(customerSchema),
     mode:         'onChange',
     defaultValues: defaultValues
@@ -32,20 +32,33 @@ export function useCustomerForm({ defaultValues }: UseCustomerFormOptions = {}) 
           phone:               defaultValues.phone,
           address:             defaultValues.address,
           serviceCategory:     defaultValues.serviceCategory,
+          templateId:         defaultValues.templateId ?? '',
           customCategory:      defaultValues.customCategory ?? '',
           installationDate:    defaultValues.installationDate,
           maintenanceInterval: defaultValues.maintenanceInterval,
+          maintenancePrice:    defaultValues.maintenancePrice ?? 0,
+          paidAmount:          defaultValues.paidAmount ?? 0,
+          remainingAmount:     defaultValues.remainingAmount ?? 0,
           notes:               defaultValues.notes ?? '',
-          templateId:          defaultValues.templateId ?? '',
+          customItems: (defaultValues.templateSnapshot?.items ?? []).map((item) => ({
+            id: item.id,
+            label: item.label,
+            enabled: !!(item.nextReplacementDate),
+            nextReplacementDate: item.nextReplacementDate || '',
+          })) || [],
         }
       : {
           // Sensible defaults for new customer form
-          serviceCategory:     'water_filter',
+          serviceCategory:     'water_filter' as const,
           installationDate:    todayISO(),
           maintenanceInterval: 3,
+          maintenancePrice:    0,
+          paidAmount:          0,
+          remainingAmount:     0,
           customCategory:      '',
+          templateId:         '',
           notes:               '',
-          templateId:          '',
+          customItems:        [],
         },
   })
 

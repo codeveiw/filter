@@ -1,13 +1,23 @@
-import type { ID, ISODateString } from './common.types';
+import type { ID, ISODateString, ServiceCategory } from './common.types';
 
 /**
  * A single item in a maintenance checklist
  */
-export interface MaintenanceItem {
-  id: ID;
-  label: string;
-  checked: boolean;
-  order: number;
+export interface TemplateItem {
+  id: ID
+  label: string
+  order: number
+  replacementIntervalMonths?: number
+  defaultCost?: number
+  defaultPrice?: number
+  defaultNotes?: string
+  color?: string
+  icon?: string
+  estimatedTime?: string
+  /** Tracking: date this item was last replaced */
+  lastReplacedDate?: string
+  /** Tracking: next due date for this item */
+  nextReplacementDate?: string
 }
 
 /**
@@ -17,7 +27,9 @@ export interface MaintenanceTemplate {
   id: ID;
   name: string;
   description?: string;
-  items: MaintenanceItem[];
+  category: ServiceCategory;
+  defaultMaintenanceInterval: number;
+  items: TemplateItem[];
   createdAt: ISODateString;
   updatedAt: ISODateString;
 }
@@ -28,9 +40,18 @@ export interface MaintenanceTemplate {
 export interface TemplateFormValues {
   name: string;
   description?: string;
+  category: ServiceCategory;
+  defaultMaintenanceInterval: number;
   items: Array<{
     id?: string;
     label: string;
     order: number;
+    replacementIntervalMonths?: number;
+    defaultCost?: number;
+    defaultPrice?: number;
+    defaultNotes?: string;
+    color?: string;
+    icon?: string;
+    estimatedTime?: string;
   }>;
 }

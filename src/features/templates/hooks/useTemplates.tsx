@@ -33,7 +33,6 @@ export function TemplateProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
-    templateRepository.seed()
     setTemplates(templateRepository.getAll())
     setIsLoading(false)
   }, [])

@@ -1,5 +1,5 @@
 import type { ID, ISODateString, ServiceCategory, MaintenanceInterval, CustomerStatus } from './common.types';
-import type { MaintenanceItem } from './template.types';
+import type { MaintenanceTemplate } from './template.types';
 
 /**
  * Core Customer entity stored in the database
@@ -14,9 +14,14 @@ export interface Customer {
   installationDate: ISODateString;
   maintenanceInterval: MaintenanceInterval;
   nextMaintenanceDate: ISODateString;
+  templateId?: ID;
+  templateName?: string;
+  templateCategory?: ServiceCategory;
+  templateSnapshot?: MaintenanceTemplate;
+  maintenancePrice?: number;
+  paidAmount?: number;
+  remainingAmount?: number;
   notes?: string;
-  templateId?: ID;               // Which template was applied
-  maintenanceItems: MaintenanceItem[];
   status: CustomerStatus;
   createdAt: ISODateString;
   updatedAt: ISODateString;
@@ -30,11 +35,20 @@ export interface CustomerFormValues {
   phone: string;
   address: string;
   serviceCategory: ServiceCategory;
-  customCategory?: string;
-  installationDate: string;
-  maintenanceInterval: number;
-  notes?: string;
   templateId?: string;
+  customCategory?: string;
+  installationDate?: string;
+  maintenanceInterval: number;
+  maintenancePrice?: number;
+  paidAmount?: number;
+  remainingAmount?: number;
+  notes?: string;
+  customItems?: Array<{
+    id: string;
+    label: string;
+    enabled: boolean;
+    nextReplacementDate?: string;
+  }>;
 }
 
 /**

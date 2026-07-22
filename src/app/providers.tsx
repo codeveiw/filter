@@ -29,7 +29,7 @@ export function AppProviders({ children }: AppProvidersProps) {
         <LanguageProvider>
           <CustomerProvider>
             <TemplateProvider>
-              {children}
+            {children}
             </TemplateProvider>
           </CustomerProvider>
         </LanguageProvider>

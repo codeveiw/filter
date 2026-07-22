@@ -9,12 +9,14 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { ROUTES } from '@/routes/routes.constants'
 import type { MaintenanceTemplate } from '@/types/template.types'
+import { useLanguage } from '@/hooks/useLanguage'
 
 /**
  * TemplatesPage — Lists all templates.
  */
 export default function TemplatesPage() {
   const navigate = useNavigate()
+  const { t } = useLanguage()
   const { templates, isLoading, deleteTemplate, duplicateTemplate } = useTemplates()
 
   const [templateToDelete, setTemplateToDelete] = useState<MaintenanceTemplate | null>(null)
@@ -33,7 +35,7 @@ export default function TemplatesPage() {
   }
 
   if (isLoading) {
-    return <LoadingSpinner centered size="lg" label="Loading templates…" />
+    return <LoadingSpinner centered size="lg" label={t('loadingTemplates')} />
   }
 
   return (
@@ -43,8 +45,8 @@ export default function TemplatesPage() {
         <div className="flex items-center justify-between">
           <p className="text-sm text-slate-500 dark:text-slate-400">
             {templates.length === 0
-              ? 'No templates created yet'
-              : `${templates.length} maintenance template${templates.length !== 1 ? 's' : ''}`}
+              ? t('noTemplates')
+              : t('templateCount', { count: templates.length })}
           </p>
         </div>
 
@@ -52,9 +54,9 @@ export default function TemplatesPage() {
         {templates.length === 0 ? (
           <EmptyState
             icon={<MdPlaylistAddCheck className="text-5xl text-slate-300 dark:text-slate-600" />}
-            title="No Templates"
-            description="Create checklist templates to reuse for customer maintenance visits."
-            actionLabel="Create Template"
+            title={t('noTemplates')}
+            description={t('createTemplateDesc')}
+            actionLabel={t('createTemplate')}
             onAction={() => navigate(ROUTES.TEMPLATE_ADD)}
           />
         ) : (
@@ -98,13 +100,13 @@ export default function TemplatesPage() {
         onClose={() => setTemplateToDelete(null)}
         onConfirm={handleDeleteConfirm}
         isLoading={isDeleting}
-        title="Delete Template"
+        title={t('deleteTemplateTitle')}
         message={
           templateToDelete
-            ? `Are you sure you want to delete the template "${templateToDelete.name}"? This will not affect existing customer maintenance records that were created using this template.`
+            ? t('deleteTemplateMsg', { name: templateToDelete.name })
             : ''
         }
-        confirmLabel="Delete Template"
+        confirmLabel={t('deleteTemplateTitle')}
         variant="danger"
       />
     </>

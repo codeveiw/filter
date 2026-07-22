@@ -2,8 +2,9 @@ import { useNavigate } from 'react-router'
 import { ROUTES } from '@/routes/routes.constants'
 import type { Customer } from '@/types/customer.types'
 import { Avatar } from '@/components/ui/Avatar'
-import { formatDisplayDate, daysFromToday } from '@/utils/dateUtils'
+import { daysFromToday } from '@/utils/dateUtils'
 import { MdWarning, MdSchedule } from 'react-icons/md'
+import { useLanguage } from '@/hooks/useLanguage'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -23,6 +24,8 @@ function CustomerChip({
   onClick:  () => void
   accent:   'warning' | 'danger'
 }) {
+  const { t } = useLanguage()
+
   const colors = {
     warning: 'bg-amber-50 border-amber-200 dark:bg-amber-900/20 dark:border-amber-700',
     danger:  'bg-red-50 border-red-200 dark:bg-red-900/20 dark:border-red-700',
@@ -35,8 +38,8 @@ function CustomerChip({
 
   const daysAgo = daysFromToday(customer.nextMaintenanceDate)
   const subText = daysAgo === 0
-    ? 'Due today'
-    : `${Math.abs(daysAgo)}d overdue`
+    ? t('dueToday')
+    : `${Math.abs(daysAgo)} ${t('overdue')}`
 
   return (
     <button
@@ -74,6 +77,7 @@ function CustomerChip({
  */
 export function AlertBanner({ dueTodayList, overdueList }: AlertBannerProps) {
   const navigate = useNavigate()
+  const { t } = useLanguage()
 
   if (dueTodayList.length === 0 && overdueList.length === 0) return null
 
@@ -86,7 +90,7 @@ export function AlertBanner({ dueTodayList, overdueList }: AlertBannerProps) {
           <div className="flex items-center gap-1.5 mb-2">
             <MdSchedule className="text-amber-500 text-lg" />
             <span className="text-sm font-semibold text-amber-700 dark:text-amber-400">
-              Due Today ({dueTodayList.length})
+              {t('dueToday')} ({dueTodayList.length})
             </span>
           </div>
           <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hidden">
@@ -108,7 +112,7 @@ export function AlertBanner({ dueTodayList, overdueList }: AlertBannerProps) {
           <div className="flex items-center gap-1.5 mb-2">
             <MdWarning className="text-red-500 text-lg" />
             <span className="text-sm font-semibold text-red-700 dark:text-red-400">
-              Overdue ({overdueList.length})
+              {t('overdue')} ({overdueList.length})
             </span>
           </div>
           <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hidden">

@@ -1,0 +1,1 @@
+const e={water_filter:"Water Filter",air_conditioner:"Air Conditioner",custom:"Custom"},t=[{value:"water_filter",label:"Water Filter"},{value:"air_conditioner",label:"Air Conditioner"},{value:"custom",label:"Custom"}];export{t as S,e as a};

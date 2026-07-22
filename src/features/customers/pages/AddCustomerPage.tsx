@@ -8,6 +8,7 @@ import { CustomerForm }    from '../components/CustomerForm'
 import { TopHeader }       from '@/layouts/TopHeader'
 import { Button }          from '@/components/ui/Button'
 import { ROUTES }          from '@/routes/routes.constants'
+import { useLanguage }     from '@/hooks/useLanguage'
 
 /**
  * AddCustomerPage — full-screen form for creating a new customer.
@@ -22,13 +23,14 @@ import { ROUTES }          from '@/routes/routes.constants'
  */
 export default function AddCustomerPage() {
   const navigate    = useNavigate()
+  const { t }       = useLanguage()
   const { addCustomer } = useCustomers()
   const form        = useCustomerForm()
   const [isSaving, setIsSaving] = useState(false)
 
-  const { handleSubmit, formState: { isValid, isDirty } } = form
+  const { handleSubmit, formState: { isDirty } } = form
 
-  const onSubmit = handleSubmit((values) => {
+  const onSubmit = handleSubmit((values: any) => {
     setIsSaving(true)
     try {
       const customer = addCustomer({
@@ -44,13 +46,13 @@ export default function AddCustomerPage() {
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-900">
       <TopHeader
-        title="Add Customer"
+        title={t('addCustomerTitle')}
         showBack
         rightAction={
           <button
             onClick={onSubmit}
             disabled={!isDirty || isSaving}
-            aria-label="Save customer"
+            aria-label={t('saveCustomer')}
             className="
               flex items-center justify-center
               w-9 h-9 rounded-xl
@@ -80,7 +82,7 @@ export default function AddCustomerPage() {
               disabled={!isDirty}
               leftIcon={<MdSave className="text-xl" />}
             >
-              Save Customer
+              {t('saveCustomer')}
             </Button>
           </div>
         </div>

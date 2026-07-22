@@ -18,15 +18,26 @@ export function useTemplateForm({ defaultValues }: UseTemplateFormOptions = {}) 
       ? {
           name: defaultValues.name,
           description: defaultValues.description ?? '',
+          category: defaultValues.category,
+          defaultMaintenanceInterval: defaultValues.defaultMaintenanceInterval,
           items: defaultValues.items.map((item) => ({
             id: item.id,
             label: item.label,
             order: item.order,
+            replacementIntervalMonths: item.replacementIntervalMonths,
+            defaultCost: item.defaultCost,
+            defaultPrice: item.defaultPrice,
+            defaultNotes: item.defaultNotes,
+            color: item.color,
+            icon: item.icon,
+            estimatedTime: item.estimatedTime,
           })),
         }
       : {
           name: '',
           description: '',
+          category: 'water_filter',
+          defaultMaintenanceInterval: 3,
           items: [
             { label: '', order: 0 }
           ],

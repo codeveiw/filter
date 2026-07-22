@@ -1,6 +1,7 @@
-import { lazy, Suspense } from 'react'
-import { Routes, Route, Navigate } from 'react-router'
+import { lazy, Suspense, useEffect } from 'react'
+import { Routes, Route, Navigate, useNavigate } from 'react-router'
 import { ROUTES } from './routes.constants'
+import { notificationService } from '@/services/notifications/notificationService'
 
 // ─── Layouts ─────────────────────────────────────────────────────────────────
 import { MainLayout }   from '@/layouts/MainLayout'
@@ -16,18 +17,19 @@ const DashboardPage  = lazy(() => import('@/features/dashboard/pages/DashboardPa
 const CustomersPage  = lazy(() => import('@/features/customers/pages/CustomersPage'))
 const TemplatesPage  = lazy(() => import('@/features/templates/pages/TemplatesPage'))
 const SettingsPage   = lazy(() => import('@/features/settings/pages/SettingsPage'))
+const NotificationsPage = lazy(() => import('@/features/notifications/pages/NotificationsPage'))
 
 // Customer sub-pages
 const AddCustomerPage    = lazy(() => import('@/features/customers/pages/AddCustomerPage'))
 const CustomerDetailPage = lazy(() => import('@/features/customers/pages/CustomerDetailPage'))
 const CustomerEditPage   = lazy(() => import('@/features/customers/pages/CustomerEditPage'))
-
-// Template sub-pages
-const AddTemplatePage    = lazy(() => import('@/features/templates/pages/AddTemplatePage'))
-const TemplateEditPage   = lazy(() => import('@/features/templates/pages/TemplateEditPage'))
+const CustomerTablePage  = lazy(() => import('@/features/customers/pages/CustomerTablePage'))
+const AddTemplatePage   = lazy(() => import('@/features/templates/pages/AddTemplatePage'))
+const TemplateEditPage  = lazy(() => import('@/features/templates/pages/TemplateEditPage'))
 
 // 404 page
 const NotFoundPage = lazy(() => import('@/features/dashboard/pages/NotFoundPage'))
+
 
 // ─── Page Suspense wrapper ────────────────────────────────────────────────────
 
@@ -36,7 +38,11 @@ const NotFoundPage = lazy(() => import('@/features/dashboard/pages/NotFoundPage'
  * Kept ultra-simple: just a centered blue spinner.
  * The real LoadingSpinner component is built in Step 5.
  */
+import { useLanguage } from '@/hooks/useLanguage'
+
 function PageLoader() {
+  const { t } = useLanguage()
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-900">
       <div className="flex flex-col items-center gap-3">
@@ -49,7 +55,7 @@ function PageLoader() {
             animate-spin
           "
         />
-        <p className="text-sm text-slate-500 dark:text-slate-400">Loading…</p>
+        <p className="text-sm text-slate-500 dark:text-slate-400">{t('loading')}</p>
       </div>
     </div>
   )
@@ -80,6 +86,12 @@ function PageLoader() {
  *    would try to match "add" as a customer ID.
  */
 export function AppRouter() {
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    notificationService.setupListeners(navigate)
+  }, [navigate])
+
   return (
     <Suspense fallback={<PageLoader />}>
       <Routes>
@@ -103,6 +115,10 @@ export function AppRouter() {
             path={ROUTES.SETTINGS}
             element={<SettingsPage />}
           />
+          <Route
+            path={ROUTES.NOTIFICATIONS}
+            element={<NotificationsPage />}
+          />
         </Route>
 
         {/* ── Detail routes — full-screen, no bottom nav ──────────────── */}
@@ -122,12 +138,15 @@ export function AppRouter() {
             path={ROUTES.CUSTOMER_EDIT}
             element={<CustomerEditPage />}
           />
-          {/* Add template */}
+          {/* Customer table */}
+          <Route
+            path={ROUTES.CUSTOMER_TABLE}
+            element={<CustomerTablePage />}
+          />
           <Route
             path={ROUTES.TEMPLATE_ADD}
             element={<AddTemplatePage />}
           />
-          {/* Template edit */}
           <Route
             path={ROUTES.TEMPLATE_EDIT}
             element={<TemplateEditPage />}

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { MdFilterList, MdAdd, MdPeople } from 'react-icons/md'
+import { MdFilterList, MdPeople, MdTableChart } from 'react-icons/md'
 
 import { useCustomers }              from '../hooks/useCustomers'
 import { CustomerCard }              from '../components/CustomerCard'
@@ -13,6 +13,7 @@ import { Badge }                     from '@/components/ui/Badge'
 import { FloatingActionButton }      from '@/features/dashboard/components/FloatingActionButton'
 import type { Customer }             from '@/types/customer.types'
 import { ROUTES }                    from '@/routes/routes.constants'
+import { useLanguage }               from '@/hooks/useLanguage'
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
@@ -29,6 +30,7 @@ import { ROUTES }                    from '@/routes/routes.constants'
  */
 export default function CustomersPage() {
   const navigate = useNavigate()
+  const { t } = useLanguage()
   const {
     filteredCustomers,
     isLoading,
@@ -62,7 +64,7 @@ export default function CustomersPage() {
 
   // ── Render ────────────────────────────────────────────────────────────
   if (isLoading) {
-    return <LoadingSpinner centered size="lg" label="Loading customers…" />
+    return <LoadingSpinner centered size="lg" label={t('loadingCustomers')} />
   }
 
   return (
@@ -75,9 +77,26 @@ export default function CustomersPage() {
             <SearchInput
               value={filters.search}
               onChange={(v) => setFilters({ search: v })}
-              placeholder="Search by name or phone…"
+              placeholder={t('searchPlaceholder')}
             />
           </div>
+
+          {/* Table view button */}
+          <button
+            onClick={() => navigate(ROUTES.CUSTOMER_TABLE)}
+            aria-label="Table view"
+            className="
+              flex items-center justify-center
+              w-11 h-11 rounded-2xl shrink-0
+              bg-white dark:bg-slate-800
+              border border-slate-200 dark:border-slate-700
+              text-slate-600 dark:text-slate-300
+              shadow-card
+              active:scale-90 transition-all duration-150
+            "
+          >
+            <MdTableChart className="text-xl" />
+          </button>
 
           {/* Filter button */}
           <button
@@ -107,12 +126,12 @@ export default function CustomersPage() {
         <div className="flex items-center justify-between">
           <p className="text-sm text-slate-500 dark:text-slate-400">
             {filteredCustomers.length === 0
-              ? 'No customers found'
-              : `${filteredCustomers.length} customer${filteredCustomers.length !== 1 ? 's' : ''}`}
+              ? t('noCustomersFound')
+              : t('customerCount', { count: filteredCustomers.length })}
           </p>
           {filters.status !== 'all' && (
             <Badge variant="primary" size="sm">
-              {filters.status.replace('_', ' ')}
+              {t(filters.status)}
             </Badge>
           )}
         </div>
@@ -123,16 +142,16 @@ export default function CustomersPage() {
             icon={<MdPeople className="text-5xl text-slate-300 dark:text-slate-600" />}
             title={
               filters.search || filters.status !== 'all'
-                ? 'No matching customers'
-                : 'No Customers Yet'
+                ? t('noMatchingCustomers')
+                : t('noCustomersYet')
             }
             description={
               filters.search || filters.status !== 'all'
-                ? 'Try adjusting your search or filters.'
-                : 'Add your first customer to get started.'
+                ? t('tryAdjusting')
+                : t('addFirstCustomer')
             }
             actionLabel={
-              filters.search || filters.status !== 'all' ? 'Reset Filters' : 'Add Customer'
+              filters.search || filters.status !== 'all' ? t('resetFilters') : t('addCustomer')
             }
             onAction={
               filters.search || filters.status !== 'all'
@@ -172,13 +191,13 @@ export default function CustomersPage() {
         onClose={() => setCustomerToDelete(null)}
         onConfirm={handleDeleteConfirm}
         isLoading={isDeleting}
-        title="Delete Customer"
+        title={t('deleteCustomerConfirmTitle')}
         message={
           customerToDelete
-            ? `This will permanently delete ${customerToDelete.name} and all their maintenance history. This action cannot be undone.`
+            ? t('deleteCustomerConfirmMsg', { name: customerToDelete.name })
             : ''
         }
-        confirmLabel="Delete Customer"
+        confirmLabel={t('deleteCustomerBtn')}
         variant="danger"
       />
     </>

@@ -26,6 +26,14 @@ function getSettings(): AppSettings {
   }
 }
 
+function getLanguage(): string {
+  try {
+    return localStorage.getItem('filterpro_language') ?? 'en'
+  } catch {
+    return 'en'
+  }
+}
+
 // ─── Service ─────────────────────────────────────────────────────────────────
 
 export const notificationService = {
@@ -73,29 +81,50 @@ export const notificationService = {
       // Filters to upcoming / due visits only
       const targetCustomers = customers
         .filter((c) => c.status === 'upcoming' || c.status === 'due_today' || c.status === 'active')
-        .slice(0, 50) // Capacitor limits local notifications to 64 maximum
+        .slice(0, 25) // Max 50 notifications total (up to 25 customers with 2 notifications each)
+
+      const lang = getLanguage()
+      const isAr = lang === 'ar'
 
       for (let i = 0; i < targetCustomers.length; i++) {
         const customer = targetCustomers[i]!
         const nextDateStr = customer.nextMaintenanceDate // "YYYY-MM-DD"
         
-        // Parse custom reminder date
-        const reminderDate = new Date(nextDateStr)
-        reminderDate.setDate(reminderDate.getDate() - settings.reminderDaysBefore)
-        
+        // Determine offsets to schedule
+        const offsets = settings.reminderDaysBefore === -2 ? [2, 0] : [settings.reminderDaysBefore]
         const [hours, minutes] = settings.reminderTime.split(':').map(Number)
-        reminderDate.setHours(hours ?? 9, minutes ?? 0, 0, 0)
 
-        // Only schedule if reminder is in the future
-        if (reminderDate > now) {
-          notifications.push({
-            id: i + 1,
-            title: 'Maintenance Due Today! 🛠️',
-            body: `${customer.name} is due for their service today. Contact: ${customer.phone}`,
-            schedule: { at: reminderDate },
-            sound: 'default',
-            extra: { customerId: customer.id },
-          })
+        for (let idx = 0; idx < offsets.length; idx++) {
+          const offset = offsets[idx]!
+          const reminderDate = new Date(nextDateStr)
+          reminderDate.setDate(reminderDate.getDate() - offset)
+          reminderDate.setHours(hours ?? 9, minutes ?? 0, 0, 0)
+
+          // Only schedule if reminder is in the future
+          if (reminderDate > now) {
+            const isDueToday = offset === 0
+            
+            const title = isDueToday 
+              ? (isAr ? 'موعد الصيانة اليوم! 🛠️' : 'Maintenance Due Today! 🛠️')
+              : (isAr ? 'صيانة قادمة بعد يومين! 🛠️' : 'Upcoming Maintenance in 2 Days! 🛠️')
+
+            const body = isDueToday
+              ? (isAr 
+                  ? `العميل ${customer.name} مستحق للصيانة اليوم. هاتف: ${customer.phone}` 
+                  : `${customer.name} is due for their service today. Contact: ${customer.phone}`)
+              : (isAr
+                  ? `العميل ${customer.name} مستحق للصيانة بعد يومين. هاتف: ${customer.phone}`
+                  : `${customer.name} is due for service in 2 days. Contact: ${customer.phone}`)
+
+            notifications.push({
+              id: (i * 2) + idx + 1,
+              title,
+              body,
+              schedule: { at: reminderDate },
+              sound: 'beep', // Use the beep sound
+              extra: { customerId: customer.id },
+            })
+          }
         }
       }
 
@@ -119,6 +148,23 @@ export const notificationService = {
       }
     } catch (e) {
       console.error('[NotificationService] Failed to cancel notifications:', e)
+    }
+  },
+
+  /** Setup listeners for when a notification is tapped */
+  async setupListeners(navigate: (path: string) => void): Promise<void> {
+    if (!Capacitor.isNativePlatform()) return
+
+    try {
+      await LocalNotifications.addListener('localNotificationActionPerformed', (action) => {
+        console.log('[NotificationService] Notification action performed', action)
+        const customerId = action.notification.extra?.customerId
+        if (customerId) {
+          navigate(`/customers/${customerId}`)
+        }
+      })
+    } catch (e) {
+      console.error('[NotificationService] Failed to setup listeners:', e)
     }
   },
 }

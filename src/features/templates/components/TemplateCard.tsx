@@ -4,6 +4,7 @@ import type { MaintenanceTemplate } from '@/types/template.types'
 import { Card } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
 import { ROUTES } from '@/routes/routes.constants'
+import { useLanguage } from '@/hooks/useLanguage'
 
 interface TemplateCardProps {
   template: MaintenanceTemplate
@@ -16,6 +17,7 @@ interface TemplateCardProps {
  */
 export function TemplateCard({ template, onDelete, onDuplicate }: TemplateCardProps) {
   const navigate = useNavigate()
+  const { t } = useLanguage()
 
   return (
     <Card padding="md" className="flex flex-col gap-3">
@@ -26,7 +28,9 @@ export function TemplateCard({ template, onDelete, onDuplicate }: TemplateCardPr
         </h3>
         <Badge variant="purple" size="sm" className="shrink-0">
           <MdPlaylistAddCheck className="text-sm mr-1 inline-block" />
-          {template.items.length} {template.items.length === 1 ? 'Item' : 'Items'}
+          {template.items.length === 1
+            ? t('itemsCountSingle')
+            : t('itemsCountPlural', { count: template.items.length })}
         </Badge>
       </div>
 
@@ -37,7 +41,7 @@ export function TemplateCard({ template, onDelete, onDuplicate }: TemplateCardPr
         </p>
       ) : (
         <p className="text-sm text-slate-400 dark:text-slate-600 italic">
-          No description provided
+          {t('noDescription')}
         </p>
       )}
 
@@ -58,7 +62,7 @@ export function TemplateCard({ template, onDelete, onDuplicate }: TemplateCardPr
           "
         >
           <MdEdit className="text-sm" />
-          Edit
+          {t('edit')}
         </button>
 
         {/* Duplicate */}
@@ -76,7 +80,7 @@ export function TemplateCard({ template, onDelete, onDuplicate }: TemplateCardPr
           "
         >
           <MdContentCopy className="text-xs" />
-          Duplicate
+          {t('duplicate')}
         </button>
 
         {/* Delete */}
@@ -95,7 +99,7 @@ export function TemplateCard({ template, onDelete, onDuplicate }: TemplateCardPr
           "
         >
           <MdDelete className="text-sm" />
-          Delete
+          {t('delete')}
         </button>
       </div>
     </Card>

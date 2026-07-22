@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from 'react'
 import type { Customer, CustomerFormValues, CustomerFilters } from '@/types/customer.types'
+import type { MaintenanceItem } from '@/types/maintenance.types'
 import { customerRepository } from '@/services/database/customerRepository'
 import { maintenanceRepository } from '@/services/database/maintenanceRepository'
 import { notificationService } from '@/services/notifications/notificationService'
@@ -24,7 +25,7 @@ interface CustomerContextValue {
   addCustomer:             (values: CustomerFormValues) => Customer
   updateCustomer:          (id: string, values: Partial<CustomerFormValues>) => Customer | null
   deleteCustomer:          (id: string) => boolean
-  updateNextMaintenance:   (id: string, nextDate: string) => void
+  updateNextMaintenance:   (id: string, completedAt: string, itemsSnapshot?: MaintenanceItem[]) => void
   refreshCustomers:        () => void
 
   // Filters
@@ -57,7 +58,6 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
 
   // ── Load data on mount ────────────────────────────────────────────────
   useEffect(() => {
-    customerRepository.seed() // No-op if data already exists
     setCustomers(customerRepository.getAll())
     setIsLoading(false)
   }, [])
@@ -94,8 +94,8 @@ export function CustomerProvider({ children }: { children: ReactNode }) {
     return result
   }, [])
 
-  const updateNextMaintenance = useCallback((id: string, nextDate: string): void => {
-    customerRepository.updateNextMaintenance(id, nextDate)
+  const updateNextMaintenance = useCallback((id: string, completedAt: string, itemsSnapshot?: MaintenanceItem[]): void => {
+    customerRepository.updateNextMaintenance(id, completedAt, itemsSnapshot)
     setCustomers(customerRepository.getAll())
   }, [])
 

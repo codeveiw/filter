@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { useCustomers } from '@/features/customers/hooks/useCustomers'
+import { maintenanceRepository } from '@/services/database/maintenanceRepository'
 import type { CustomerStats } from '@/types/customer.types'
 import type { Customer } from '@/types/customer.types'
 
@@ -10,6 +11,7 @@ interface DashboardData {
   recentCustomers: Customer[]
   dueTodayList:    Customer[]
   overdueList:     Customer[]
+  totalRevenue:    number
   isLoading:       boolean
 }
 
@@ -30,6 +32,13 @@ export function useDashboardStats(): DashboardData {
     upcomingIn7Days:   customers.filter((c) => c.status === 'upcoming').length,
     overdue:           customers.filter((c) => c.status === 'overdue').length,
   }), [customers])
+
+  const totalRevenue = useMemo(() => {
+    // We only re-calculate when customer loads/updates (as a proxy for global updates)
+    // Or we can just read it on every call since localStorage is synchronous and fast
+    const records = maintenanceRepository.getAll()
+    return records.reduce((sum, r) => sum + (r.amount || 0), 0)
+  }, [customers])
 
   const recentCustomers = useMemo(
     () =>
@@ -52,5 +61,5 @@ export function useDashboardStats(): DashboardData {
     [customers]
   )
 
-  return { stats, recentCustomers, dueTodayList, overdueList, isLoading }
+  return { stats, recentCustomers, dueTodayList, overdueList, totalRevenue, isLoading }
 }
