@@ -1,0 +1,8 @@
+import{a as p,u as x,R as b,j as t,T as f,N as m}from"./index-DwXckJft.js";import{u as g,a as h}from"./router-uSNfHMPy.js";import{u as j,C as v}from"./CustomerForm-D-vsGgUk.js";import{B as N}from"./Button-Bo5AemQD.js";import"./vendor-B6ANiGi9.js";import"./dates-B1o3jNg4.js";import"./icons-BY4i5VQ4.js";import"./forms-DUqNt1dE.js";import"./DatePicker-BNL2_SPH.js";import"./index-DGytE2fl.js";import"./serviceCategories-CBGnlr-x.js";function w(){const c=g(),{t:a}=p(),{addCustomer:l}=x(),r=j(),[s,i]=h.useState(!1),{handleSubmit:u,formState:{isDirty:n}}=r,o=u(e=>{i(!0);try{const d=l({...e,maintenanceInterval:Number(e.maintenanceInterval),maintenancePrice:Number(e.maintenancePrice)||0,paidAmount:Number(e.paidAmount)||0,remainingAmount:Number(e.remainingAmount)||0});c(b.customerDetail(d.id),{replace:!0})}finally{i(!1)}});return t.jsxs("div",{className:"min-h-screen bg-slate-50 dark:bg-slate-900",children:[t.jsx(f,{title:a("addCustomerTitle"),showBack:!0,rightAction:t.jsx("button",{onClick:o,disabled:!n||s,"aria-label":a("saveCustomer"),className:`
+              flex items-center justify-center
+              w-9 h-9 rounded-xl
+              text-primary-600 dark:text-primary-400
+              hover:bg-primary-50 dark:hover:bg-slate-700
+              disabled:opacity-40
+              active:scale-90 transition-all duration-150
+            `,children:t.jsx(m,{className:"text-2xl"})})}),t.jsx("form",{onSubmit:o,noValidate:!0,children:t.jsxs("div",{className:"px-4 py-5",children:[t.jsx(v,{form:r}),t.jsx("div",{className:"mt-6",children:t.jsx(N,{type:"submit",variant:"primary",fullWidth:!0,size:"lg",isLoading:s,disabled:!n,leftIcon:t.jsx(m,{className:"text-xl"}),children:a("saveCustomer")})})]})})]})}export{w as default};

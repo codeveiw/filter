@@ -1,8 +1,0 @@
-import{a as p,u as x,R as f,j as t,T as v,L as m}from"./index-C4Ydmbvh.js";import{u as g,a as h}from"./router-uSNfHMPy.js";import{u as b,C as j}from"./CustomerForm-93FoW9ud.js";import{B as y}from"./Button-SR7ZF0PH.js";import"./vendor-B6ANiGi9.js";import"./dates-B1o3jNg4.js";import"./icons-BY4i5VQ4.js";import"./forms-DUqNt1dE.js";import"./DatePicker-8rM22XpO.js";import"./index-DGytE2fl.js";import"./serviceCategories-CBGnlr-x.js";function A(){const l=g(),{t:e}=p(),{addCustomer:c}=x(),s=b(),[a,r]=h.useState(!1),{handleSubmit:u,formState:{isDirty:i}}=s,o=u(n=>{r(!0);try{const d=c({...n,maintenanceInterval:Number(n.maintenanceInterval)});l(f.customerDetail(d.id),{replace:!0})}finally{r(!1)}});return t.jsxs("div",{className:"min-h-screen bg-slate-50 dark:bg-slate-900",children:[t.jsx(v,{title:e("addCustomerTitle"),showBack:!0,rightAction:t.jsx("button",{onClick:o,disabled:!i||a,"aria-label":e("saveCustomer"),className:`
-              flex items-center justify-center
-              w-9 h-9 rounded-xl
-              text-primary-600 dark:text-primary-400
-              hover:bg-primary-50 dark:hover:bg-slate-700
-              disabled:opacity-40
-              active:scale-90 transition-all duration-150
-            `,children:t.jsx(m,{className:"text-2xl"})})}),t.jsx("form",{onSubmit:o,noValidate:!0,children:t.jsxs("div",{className:"px-4 py-5",children:[t.jsx(j,{form:s}),t.jsx("div",{className:"mt-6",children:t.jsx(y,{type:"submit",variant:"primary",fullWidth:!0,size:"lg",isLoading:a,disabled:!i,leftIcon:t.jsx(m,{className:"text-xl"}),children:e("saveCustomer")})})]})})]})}export{A as default};

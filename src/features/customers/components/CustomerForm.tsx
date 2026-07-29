@@ -249,9 +249,16 @@ export function CustomerForm({ form }: CustomerFormProps) {
                     <span className="text-primary-500 text-xl shrink-0">
                       <MdBuildCircle />
                     </span>
-                    <span className="flex-1 text-sm font-semibold text-slate-800 dark:text-white">
-                      {item?.label || field.id}
-                    </span>
+                    <div className="flex-1">
+                      <span className="text-sm font-semibold text-slate-800 dark:text-white block">
+                        {item?.label || field.id}
+                      </span>
+                      {isEnabled && item?.nextReplacementDate && (
+                        <span className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 block">
+                          التاريخ القادم: {item.nextReplacementDate}
+                        </span>
+                      )}
+                    </div>
                     {/* Toggle: شمعة / لا يوجد */}
                     <div className="flex bg-slate-50 dark:bg-slate-850 p-0.5 rounded-xl border border-slate-100 dark:border-slate-800 shrink-0">
                       <button

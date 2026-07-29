@@ -36,6 +36,9 @@ export default function AddCustomerPage() {
       const customer = addCustomer({
         ...values,
         maintenanceInterval: Number(values.maintenanceInterval),
+        maintenancePrice: Number(values.maintenancePrice) || 0,
+        paidAmount: Number(values.paidAmount) || 0,
+        remainingAmount: Number(values.remainingAmount) || 0,
       })
       navigate(ROUTES.customerDetail(customer.id), { replace: true })
     } finally {

@@ -6,6 +6,7 @@ import {
   MdBackup,
   MdCloudDownload,
   MdCloudUpload,
+  MdRefresh,
 } from 'react-icons/md'
 
 import { useTheme, useLanguage } from '@/hooks'
@@ -13,6 +14,7 @@ import { useCustomers } from '@/features/customers/hooks/useCustomers'
 
 import { notificationService } from '@/services/notifications/notificationService'
 import { backupService, type BackupData } from '@/services/backup/backupService'
+import { templateRepository } from '@/services/database/templateRepository'
 import { STORAGE_KEYS } from '@/constants/app.constants'
 import { Card } from '@/components/ui/Card'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
@@ -223,10 +225,11 @@ export default function SettingsPage() {
                   type="time"
                   value={settings.reminderTime}
                   onChange={(e) => updateSetting('reminderTime', e.target.value)}
+                  style={{ colorScheme: theme === 'dark' ? 'dark' : 'light' }}
                   className="
                     w-full h-11 px-3 rounded-2xl text-sm font-medium
                     bg-slate-50 dark:bg-slate-850 border border-slate-100 dark:border-slate-800
-                    text-slate-800 dark:text-white focus:outline-none focus:border-primary-500
+                    text-slate-800 dark:text-slate-900 focus:outline-none focus:border-primary-500
                   "
                 />
               </div>
@@ -239,10 +242,11 @@ export default function SettingsPage() {
                 <select
                   value={settings.reminderDaysBefore}
                   onChange={(e) => updateSetting('reminderDaysBefore', Number(e.target.value))}
+                  style={{ colorScheme: theme === 'dark' ? 'dark' : 'light' }}
                   className="
                     w-full h-11 px-3 rounded-2xl text-sm font-medium
                     bg-slate-50 dark:bg-slate-850 border border-slate-100 dark:border-slate-800
-                    text-slate-800 dark:text-white focus:outline-none focus:border-primary-500
+                    text-slate-800 dark:text-slate-900 focus:outline-none focus:border-primary-500
                   "
                 >
                   <option value={0}>{t('onDueDate')}</option>
@@ -270,7 +274,7 @@ export default function SettingsPage() {
               flex items-center gap-3 px-4 py-3 rounded-2xl
               bg-slate-50 dark:bg-slate-850
               border border-slate-100 dark:border-slate-800
-              text-slate-700 dark:text-slate-200
+              text-slate-700 dark:text-slate-900
               hover:bg-slate-100 dark:hover:bg-slate-800
               active:scale-98 transition-all duration-150
               disabled:opacity-50 disabled:cursor-not-allowed
@@ -290,7 +294,7 @@ export default function SettingsPage() {
               flex items-center gap-3 px-4 py-3 rounded-2xl
               bg-slate-50 dark:bg-slate-850
               border border-slate-100 dark:border-slate-800
-              text-slate-700 dark:text-slate-200
+              text-slate-700 dark:text-slate-900
               hover:bg-slate-100 dark:hover:bg-slate-800
               active:scale-98 transition-all duration-150
             "
@@ -299,6 +303,29 @@ export default function SettingsPage() {
             <div className="flex-1 text-right">
               <p className="text-sm font-semibold">{t('importBackup')}</p>
               <p className="text-xs text-slate-400 dark:text-slate-500">{t('importBackupDesc')}</p>
+            </div>
+          </button>
+
+          {/* Reset Templates */}
+          <button
+            onClick={() => {
+              templateRepository.resetDefaults()
+              showToast('تم إعادة تعيين القوالب الافتراضية')
+              window.location.reload()
+            }}
+            className="
+              flex items-center gap-3 px-4 py-3 rounded-2xl
+              bg-slate-50 dark:bg-slate-850
+              border border-slate-100 dark:border-slate-800
+              text-slate-700 dark:text-slate-900
+              hover:bg-slate-100 dark:hover:bg-slate-800
+              active:scale-98 transition-all duration-150
+            "
+          >
+            <MdRefresh className="text-xl text-primary-600 dark:text-primary-400" />
+            <div className="flex-1 text-right">
+              <p className="text-sm font-semibold">إعادة تعيين القوالب الافتراضية</p>
+              <p className="text-xs text-slate-400 dark:text-slate-500">فلتر 5 مراحل و 7 مراحل</p>
             </div>
           </button>
           

@@ -1,4 +1,4 @@
-import{j as e}from"./index-C4Ydmbvh.js";import{B as n}from"./Button-SR7ZF0PH.js";function o({icon:a,title:i,description:t,actionLabel:r,onAction:s}){return e.jsxs("div",{className:"flex flex-col items-center justify-center py-16 px-8 text-center animate-fade-in",children:[e.jsx("div",{className:`
+import{j as e}from"./index-DwXckJft.js";import{B as n}from"./Button-Bo5AemQD.js";function o({icon:a,title:i,description:t,actionLabel:r,onAction:s}){return e.jsxs("div",{className:"flex flex-col items-center justify-center py-16 px-8 text-center animate-fade-in",children:[e.jsx("div",{className:`
         w-20 h-20 rounded-3xl
         bg-slate-100 dark:bg-slate-800
         flex items-center justify-center

@@ -2,6 +2,133 @@ import { v4 as uuidv4 } from 'uuid'
 import type { MaintenanceTemplate, TemplateItem, TemplateFormValues } from '@/types/template.types'
 import { STORAGE_KEYS } from '@/constants/app.constants'
 
+// ─── Default Templates ───────────────────────────────────────────────────────────
+
+function getDefaultTemplates(): MaintenanceTemplate[] {
+  const now = new Date().toISOString()
+
+  // 5-Stage Filter Template
+  const fiveStageFilter: MaintenanceTemplate = {
+    id: 'default-5-stage',
+    name: 'فلتر 5 مراحل',
+    description: 'فلتر مياه منزلي 5 مراحل',
+    category: 'water_filter',
+    defaultMaintenanceInterval: 6,
+    items: [
+      {
+        id: uuidv4(),
+        label: 'المرحلة 1 - فلتر الطين (PP)',
+        order: 1,
+        replacementIntervalMonths: 3,
+      },
+      {
+        id: uuidv4(),
+        label: 'المرحلة 2 - فلتر الكربون (CTO)',
+        order: 2,
+        replacementIntervalMonths: 6,
+      },
+      {
+        id: uuidv4(),
+        label: 'المرحلة 3 - فلتر الكربون (GAC)',
+        order: 3,
+        replacementIntervalMonths: 6,
+      },
+      {
+        id: uuidv4(),
+        label: 'المرحلة 4 - غشاء التناضح العكسي (RO)',
+        order: 4,
+        replacementIntervalMonths: 12,
+      },
+      {
+        id: uuidv4(),
+        label: 'المرحلة 5 - فلتر ما بعد الكربون (T33)',
+        order: 5,
+        replacementIntervalMonths: 12,
+      },
+    ],
+    createdAt: now,
+    updatedAt: now,
+  }
+
+  // 7-Stage Filter Template
+  const sevenStageFilter: MaintenanceTemplate = {
+    id: 'default-7-stage',
+    name: 'فلتر 7 مراحل',
+    description: 'فلتر مياه منزلي 7 مراحل مع UV',
+    category: 'water_filter',
+    defaultMaintenanceInterval: 6,
+    items: [
+      {
+        id: uuidv4(),
+        label: 'المرحلة 1 - فلتر الطين (PP)',
+        order: 1,
+        replacementIntervalMonths: 3,
+      },
+      {
+        id: uuidv4(),
+        label: 'المرحلة 2 - فلتر الكربون (CTO)',
+        order: 2,
+        replacementIntervalMonths: 6,
+      },
+      {
+        id: uuidv4(),
+        label: 'المرحلة 3 - فلتر الكربون (GAC)',
+        order: 3,
+        replacementIntervalMonths: 6,
+      },
+      {
+        id: uuidv4(),
+        label: 'المرحلة 4 - غشاء التناضح العكسي (RO)',
+        order: 4,
+        replacementIntervalMonths: 12,
+      },
+      {
+        id: uuidv4(),
+        label: 'المرحلة 5 - فلتر ما بعد الكربون (T33)',
+        order: 5,
+        replacementIntervalMonths: 12,
+      },
+      {
+        id: uuidv4(),
+        label: 'المرحلة 6 - فلتر المعادن (Alkaline)',
+        order: 6,
+        replacementIntervalMonths: 12,
+      },
+      {
+        id: uuidv4(),
+        label: 'المرحلة 7 - تعقيم UV',
+        order: 7,
+        replacementIntervalMonths: 12,
+      },
+    ],
+    createdAt: now,
+    updatedAt: now,
+  }
+
+  return [fiveStageFilter, sevenStageFilter]
+}
+
+function ensureDefaultTemplates(): void {
+  const existing = readAll()
+  const defaults = getDefaultTemplates()
+  
+  // Always add defaults if they don't exist
+  const defaultIds = defaults.map(t => t.id)
+  const hasDefaults = existing.some(t => defaultIds.includes(t.id))
+  
+  if (!hasDefaults) {
+    writeAll([...defaults, ...existing])
+  }
+}
+
+// Function to force reset default templates (for debugging)
+export function resetDefaultTemplates(): void {
+  const existing = readAll()
+  const defaults = getDefaultTemplates()
+  const nonDefaults = existing.filter(t => !t.id.startsWith('default-'))
+  writeAll([...defaults, ...nonDefaults])
+}
+
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 function readAll(): MaintenanceTemplate[] {
@@ -37,6 +164,7 @@ function buildItems(rawItems: TemplateFormValues['items']): TemplateItem[] {
 export const templateRepository = {
 
   getAll(): MaintenanceTemplate[] {
+    ensureDefaultTemplates()
     return readAll()
   },
 
@@ -104,5 +232,9 @@ export const templateRepository = {
     const all = readAll()
     writeAll([...all, copy])
     return copy
+  },
+
+  resetDefaults(): void {
+    resetDefaultTemplates()
   },
 }

@@ -1,4 +1,4 @@
-import{j as t,v as e,R as a}from"./index-C4Ydmbvh.js";import{u as i}from"./router-uSNfHMPy.js";function s(){const n=i();return t.jsx("button",{onClick:()=>n(a.CUSTOMER_ADD),"aria-label":"Add new customer",className:`
+import{j as t,v as e,R as a}from"./index-DwXckJft.js";import{u as i}from"./router-uSNfHMPy.js";function s(){const n=i();return t.jsx("button",{onClick:()=>n(a.CUSTOMER_ADD),"aria-label":"Add new customer",className:`
         fixed right-5 z-40
         bottom-[calc(4.5rem+env(safe-area-inset-bottom)+1rem)]
         w-14 h-14
